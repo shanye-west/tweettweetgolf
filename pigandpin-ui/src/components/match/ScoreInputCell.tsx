@@ -9,7 +9,9 @@ export interface ScoreInputCellProps {
   value: number | "";
   par: number;
   locked: boolean;
-  hasStroke: boolean;
+  hasStroke: boolean | number;
+  scoreLabel?: string;
+  allowCustomScore?: boolean;
   hasDrive: boolean;
   lowScoreStatus: 'solo' | 'tied' | null;
   /** CSS color string for the team (e.g. '#1e40af' or 'var(--team-a-default)') */
@@ -33,6 +35,8 @@ export const ScoreInputCell = memo(function ScoreInputCell({
   par,
   locked,
   hasStroke,
+  scoreLabel = "Score",
+  allowCustomScore,
   hasDrive,
   lowScoreStatus,
   teamColor,
@@ -79,12 +83,14 @@ export const ScoreInputCell = memo(function ScoreInputCell({
     }
   }, [holeKey, onChange, popoverId]);
 
+  const allowance = Number(hasStroke);
+  const strokeLabel = allowance ? `, handicap strokes ${allowance}` : "";
   return (
     <div className="relative flex flex-col items-center">
       {/* Score display cell - tap to open picker */}
       <button
         type="button"
-        aria-label={`Score for hole ${holeNum}${value ? `: ${value}` : ''}${hasError ? ' — not saved, tap to retry' : ''}`}
+        aria-label={`${scoreLabel} for hole ${holeNum}${value !== "" ? `: ${value}` : ''}${strokeLabel}${hasError ? ' — not saved, tap to retry' : ''}`}
         popoverTarget={popoverId}
         className={`
           w-11 h-11 text-center text-base font-semibold rounded-md border
@@ -105,17 +111,23 @@ export const ScoreInputCell = memo(function ScoreInputCell({
       </button>
 
       {/* Number picker popover - uses Popover API with anchor positioning */}
-      <ScoreNumberPicker
+      {!locked && <ScoreNumberPicker
+        allowCustomScore={allowCustomScore}
         id={popoverId}
         value={value}
         onSelect={handleSelect}
         onClear={handleClear}
-      />
+      />}
       {/* Birdie/eagle circles and bogey squares - centered over input */}
       <ScoreShapeOverlay value={value} par={par} muted={isPostMatch} />
 
-      {hasStroke && (
+      {allowance === 1 && (
         <div className="absolute top-1 right-1 w-2 h-2 bg-sky-400 rounded-full"></div>
+      )}
+      {allowance !== 0 && allowance !== 1 && (
+        <span className="absolute top-0 right-0 rounded bg-sky-100 px-0.5 text-[10px] leading-tight font-bold text-sky-900 pointer-events-none" title={strokeLabel.slice(2)}>
+          {allowance}
+        </span>
       )}
       {hasDrive && (
         <div className="absolute bottom-0.5 left-0.5 text-[8px] font-bold text-green-600">D</div>

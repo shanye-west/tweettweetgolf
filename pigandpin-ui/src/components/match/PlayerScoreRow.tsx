@@ -25,7 +25,9 @@ export interface PlayerScoreRowProps {
   trackDrives: boolean;
   getCellValue: (holeKey: string) => number | "";
   isHoleLocked: (holeNum: number) => boolean;
-  hasStroke: (holeIdx: number) => boolean;
+  hasStroke: (holeIdx: number) => boolean | number;
+  scoreLabel?: string;
+  allowCustomScore?: boolean;
   getDriveValue: (holeKey: string) => 0 | 1 | 2 | 3 | null;
   getLowScoreStatus: (holeKey: string) => 'solo' | 'tied' | null;
   hasSkinWin: (holeKey: string) => boolean;
@@ -52,6 +54,8 @@ export const PlayerScoreRow = memo(function PlayerScoreRow({
   getCellValue,
   isHoleLocked,
   hasStroke,
+  scoreLabel,
+  allowCustomScore,
   getDriveValue,
   getLowScoreStatus,
   hasSkinWin,
@@ -95,6 +99,8 @@ export const PlayerScoreRow = memo(function PlayerScoreRow({
               holeNum={h.num}
               hasError={!!erroredKeys?.has(h.k)}
               value={getCellValue(h.k)}
+              scoreLabel={scoreLabel}
+              allowCustomScore={allowCustomScore}
               par={h.par}
               locked={isHoleLocked(h.num)}
               hasStroke={hasStroke(h.num - 1)}
@@ -133,6 +139,8 @@ export const PlayerScoreRow = memo(function PlayerScoreRow({
               holeNum={h.num}
               hasError={!!erroredKeys?.has(h.k)}
               value={getCellValue(h.k)}
+              scoreLabel={scoreLabel}
+              allowCustomScore={allowCustomScore}
               par={h.par}
               locked={isHoleLocked(h.num)}
               hasStroke={hasStroke(h.num - 1)}

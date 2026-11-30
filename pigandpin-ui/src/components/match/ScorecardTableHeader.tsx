@@ -12,6 +12,7 @@ type ScorecardTableHeaderProps = {
   };
   tSeries: string;
   courseTees?: string;
+  showYardage?: boolean;
 };
 
 export function ScorecardTableHeader({
@@ -20,6 +21,7 @@ export function ScorecardTableHeader({
   totals,
   tSeries,
   courseTees,
+  showYardage = true,
 }: ScorecardTableHeaderProps) {
   const cellWidth = SCORECARD_CELL_WIDTH;
   const labelWidth = SCORECARD_LABEL_WIDTH;
@@ -141,7 +143,7 @@ export function ScorecardTableHeader({
       </tr>
 
       {/* Yardage Row - tinted to the tee color when the course names one */}
-      <tr
+      {showYardage && <tr
         className={`text-xs border-b border-border ${tee ? "font-semibold" : "bg-muted text-foreground"}`}
         style={tee ? { color: tee.text } : undefined}
       >
@@ -189,7 +191,7 @@ export function ScorecardTableHeader({
         <td className={`py-1 ${tee ? "" : "bg-muted"}`} style={teeCell}>
           {holes.reduce((sum, h) => sum + (h.yards || 0), 0) || ""}
         </td>
-      </tr>
+      </tr>}
 
       {/* Par Row */}
       <tr className="bg-muted text-muted-foreground text-xs font-semibold">

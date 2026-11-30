@@ -5,6 +5,7 @@ export interface ScoreNumberPickerProps {
   onSelect: (value: number) => void;
   onClear: () => void;
   id: string;
+  allowCustomScore?: boolean;
 }
 
 /** Custom number picker for score entry - 3x3 grid (1-9) with expandable 10-15 */
@@ -13,6 +14,7 @@ export const ScoreNumberPicker = memo(function ScoreNumberPicker({
   onSelect,
   onClear,
   id,
+  allowCustomScore = false,
 }: ScoreNumberPickerProps) {
   const [showExtended, setShowExtended] = useState(false);
   const pickerRef = useRef<HTMLDivElement | null>(null);
@@ -145,6 +147,20 @@ export const ScoreNumberPicker = memo(function ScoreNumberPicker({
             </button>
           ))}
         </div>
+      )}
+      {showExtended && allowCustomScore && (
+        <form className="mt-2 flex gap-2" onSubmit={(e) => {
+          e.preventDefault();
+          const score = Number(new FormData(e.currentTarget).get("score"));
+          if (Number.isSafeInteger(score) && score > 0) {
+            e.currentTarget.reset();
+            handleNumberClick(score);
+          }
+        }}>
+          <input name="score" aria-label="Other gross score" type="number" inputMode="numeric"
+            min="1" step="1" required placeholder="Other score" className="w-24 rounded border px-2" />
+          <button className={`${buttonBase} ${buttonSize} ${buttonNormal} text-sm`}>Set</button>
+        </form>
       )}
     </div>
   );

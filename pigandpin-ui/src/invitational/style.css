@@ -36,6 +36,8 @@
     serif;
 }
 .inv-main {
+  width: 100%;
+  min-width: 0;
   padding: 1.2rem 1rem 2rem;
   min-height: 70vh;
 }
