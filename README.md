@@ -1,9 +1,8 @@
-# Rowdy Cup PWA 🏌️
+# Pig & Pin Golf Invitational PWA 🏌️
 
 A mobile-first Progressive Web App for a **12v12, Ryder-Cup–style golf tournament**. Players enter gross scores on their phones; the app computes net scores, hole winners, live match status, and full historical stats in real time. Everyone else watches live, read-only.
 
-- **Live app:** [app.rowdycup.com](https://app.rowdycup.com) &nbsp;·&nbsp; Marketing site: [www.rowdycup.com](https://www.rowdycup.com) *(separate)*
-- **In production** for the annual Rowdy Cup. The same engine also runs a "Christmas Classic" series.
+The Firebase project and default Hosting site are both `pigandpingolf`. The default tournament series is `pigandpin`.
 
 > **AI agents / coding assistants:** read [AGENTS.md](AGENTS.md) — it's the canonical technical guide.
 
@@ -28,13 +27,13 @@ A mobile-first Progressive Web App for a **12v12, Ryder-Cup–style golf tournam
 
 - **Frontend:** React 19, Vite 7, TypeScript 5.9 (strict), Tailwind CSS 4, `vite-plugin-pwa`. PWA served via Firebase Hosting.
 - **Backend:** Firebase Cloud Functions Gen-2 (TypeScript, Node 22) — Firestore triggers + HTTPS callables.
-- **Data / auth:** Cloud Firestore (real-time `onSnapshot`), Firebase Anonymous Auth (score entry), FCM (web push).
+- **Data / auth:** Cloud Firestore (real-time `onSnapshot`), Firebase Authentication (email/password sign-in for linked players), FCM (web push).
 
 ## Repository layout
 
 | Path | What's there |
 |---|---|
-| [`rowdy-ui/`](rowdy-ui/) | React + Vite frontend (the PWA) |
+| [`pigandpin-ui/`](pigandpin-ui/) | React + Vite frontend (the PWA) |
 | [`functions/`](functions/) | Cloud Functions — scoring, stats, betting, chat, notifications, drafts, admin |
 | [`scripts/`](scripts/) | Break-glass admin scripts (seeding, exports, auth linking) — see [`scripts/README.md`](scripts/README.md) |
 | Root | `firebase.json`, `firestore.rules`, `firestore.indexes.json`, `.firebaserc` |
@@ -46,24 +45,26 @@ A mobile-first Progressive Web App for a **12v12, Ryder-Cup–style golf tournam
 
 ```bash
 # 1. Frontend
-cd rowdy-ui
-cp .env.example .env.local        # fill in Firebase web config + VAPID key
+cd pigandpin-ui
+cp .env.example .env.local        # optional push key and rules notebook URL
 npm install
-npm run dev                       # http://localhost:5173
+npm run dev                       # http://localhost:5174
 
 # 2. Functions (optional — for backend work)
 cd ../functions
 npm install
 npm run build
-npm run serve                     # Firebase emulators (functions + Firestore)
+npm run serve                     # local Functions and Firestore emulators
 ```
 
-The Firebase web config in `.env.local` is **not secret** (Firestore security rules are what protect data). Get the values from Firebase Console → Project Settings → Your apps.
+The frontend uses the registered Pig & Pin web app in `pigandpin-ui/src/firebase-config.json`. Its public SDK configuration is checked in so every checkout connects to the same project.
+
+For the first launch, create the default Firestore database, enable Email/Password sign-in and configure admin-provisioned accounts in `pigandpingolf`. Deploy the rules and indexes, configure the Functions secrets used by the app (including `XAI_API_KEY` for Rules Official), then deploy Functions and Hosting. Create and link the first administrator in the new project before setting up the tournament in `/admin`.
 
 ### Everyday commands
 
 ```bash
-# rowdy-ui/
+# pigandpin-ui/
 npm run build      # tsc -b && vite build   (type errors block the build)
 npm run lint       # eslint .
 npm run test:run   # vitest, single run
@@ -75,18 +76,18 @@ npm run test:run   # vitest (scoring + stats suites)
 
 ## Deploying
 
-> ⚠️ **There is only one Firebase project: production (`rowdy-pwa`).** No staging exists — every deploy hits **live tournament data**. Build first (there are no predeploy build hooks) and double-check before deploying.
+Build before deploying. The predeploy hooks check that the resolved Firebase project is `pigandpingolf`. Run each command below from the repository root.
 
 ```bash
 # Frontend
-cd rowdy-ui && npm run build && firebase deploy --only hosting
+npm --prefix pigandpin-ui run build && firebase deploy --project pigandpingolf --only hosting
 
 # Cloud Functions
-cd functions && npm run build && firebase deploy --only functions
+npm --prefix functions run build && firebase deploy --project pigandpingolf --only functions
 
 # Security rules / indexes  (deploy indexes BEFORE code that queries them)
-firebase deploy --only firestore:rules
-firebase deploy --only firestore:indexes
+firebase deploy --project pigandpingolf --only firestore:rules
+firebase deploy --project pigandpingolf --only firestore:indexes
 ```
 
 ## How the app works (in one breath)

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Import the REAL Rowdy Cup 2024 tournament from the scorecard CSV into prod.
+ * Import the REAL Rowdy Cup 2024 tournament from the scorecard CSV into the local emulator.
  * Mirrors scripts/import-rowdycup-2025.js. Target `tournaments/2024RowdyCup`
  * already exists (roster-only shell + 5 EMPTY placeholder rounds, which this
  * script deletes). Adds 4 rounds + 21 matches; triggers compute the rest.
@@ -21,17 +21,19 @@
  *
  *  Usage:
  *    node import-rowdycup-2024.js            # dry run
- *    node import-rowdycup-2024.js --commit   # write to prod
+ *    node import-rowdycup-2024.js --commit   # write to the local emulator
  */
 
-const https = require("https");
-const os = require("os");
+const http = require("node:http");
 const fs = require("fs");
 const path = require("path");
 
-const PROJECT = "rowdy-pwa";
-const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const COMMIT = process.argv.includes("--commit");
+const host = process.env.FIRESTORE_EMULATOR_HOST;
+if (COMMIT && !/^(127\.0\.0\.1|localhost):\d+$/.test(host || "")) {
+  throw new Error("Historical imports require a local Firestore emulator.");
+}
+const BASE = `http://${host}/v1/projects/demo-pigandpin-history/databases/(default)/documents`;
 const TID = "2024RowdyCup";
 // Merged source: R2 best ball NET (from the hdcps file), R3 shamble GROSS (from
 // the original file — the hdcps file's R3 handicaps were added in error), R1/R4
@@ -218,15 +220,10 @@ function expectedFromCsv(m) {
 // ---------------------------------------------------------------------------
 function httpJson(url, method, body, headers) {
   return new Promise((resolve, reject) => {
-    const req = https.request(url, { method, headers: headers || {} }, (res) => { let d = ""; res.on("data", (x) => (d += x));
+    const req = http.request(url, { method, headers: headers || {} }, (res) => { let d = ""; res.on("data", (x) => (d += x));
       res.on("end", () => res.statusCode >= 400 ? reject(new Error(`HTTP ${res.statusCode} ${url}\n${d.slice(0, 600)}`)) : resolve(d ? JSON.parse(d) : {})); });
     req.on("error", reject); if (body) req.write(body); req.end();
   });
-}
-function mintToken() {
-  const c = require(os.homedir() + "/.config/configstore/firebase-tools.json");
-  const body = new URLSearchParams({ client_id: "563584335869-fgrhgmd47bqnekij5i8b5pr03ho849e6.apps.googleusercontent.com", client_secret: "j9iVZfS8kkCEFUPaAeJV0sAi", refresh_token: c.tokens.refresh_token, grant_type: "refresh_token" }).toString();
-  return httpJson("https://oauth2.googleapis.com/token", "POST", body, { "Content-Type": "application/x-www-form-urlencoded" }).then((j) => { if (!j.access_token) throw new Error("token mint failed"); return j.access_token; });
 }
 function toValue(v) {
   if (v === null || v === undefined) return { nullValue: null };
@@ -292,9 +289,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   console.log(`Per-hole TEAM_SCORE:   ${holeMismatches === 0 ? "ALL MATCH" : holeMismatches + " MISMATCH(ES)"}`);
   if (mismatches > 0 || holeMismatches > 0) { console.error("\nAborting: fix mismatches before committing."); process.exit(1); }
 
-  if (!COMMIT) { console.log("\nDRY RUN — no writes. Re-run with --commit to write to prod.\n"); return; }
+  if (!COMMIT) { console.log("\nDRY RUN — no writes. Re-run with --commit to write to the local emulator.\n"); return; }
 
-  const token = await mintToken();
+  const token = "owner"; // Local Firestore emulator
   console.log("\nWriting rounds...");
   for (const r of rounds) { await writeDoc(token, `rounds/${r.id}`, r); await sleep(200); }
   await sleep(3000); // let seedRoundDefaults / linkRoundToTournament settle

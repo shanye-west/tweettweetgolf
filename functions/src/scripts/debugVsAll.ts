@@ -20,7 +20,7 @@ if (!roundIdArg) {
 
 if (!admin.apps.length) {
   try {
-    admin.initializeApp();
+    admin.initializeApp({ projectId: "pigandpingolf" });
   } catch (e) {
     // ignore
   }

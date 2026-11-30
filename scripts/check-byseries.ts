@@ -2,13 +2,11 @@
  * Check if bySeries documents exist even though parent doesn't
  */
 
-import { initializeApp, cert } from "firebase-admin/app";
+import { initializePigAndPinAdmin } from "./adminApp";
 import { getFirestore } from "firebase-admin/firestore";
-import * as serviceAccount from "../service-account.json";
 
-initializeApp({
-  credential: cert(serviceAccount as any),
-});
+initializePigAndPinAdmin(true);
+
 const db = getFirestore();
 
 async function checkBySeriesDocs() {

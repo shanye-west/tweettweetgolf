@@ -14,21 +14,12 @@
  * ]
  */
 
+import { initializePigAndPinAdmin } from "./adminApp";
 import * as admin from "firebase-admin";
 import * as fs from "fs";
 import * as path from "path";
 
-// Initialize Firebase Admin
-const serviceAccountPath = path.join(__dirname, "../service-account.json");
-
-if (fs.existsSync(serviceAccountPath)) {
-  const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, "utf8"));
-  admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount),
-  });
-} else {
-  admin.initializeApp();
-}
+initializePigAndPinAdmin();
 
 const db = admin.firestore();
 

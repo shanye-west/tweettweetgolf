@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Seed a TEST tournament (_TestRowdyCup2026) with dummy data for app testing.
+ * Seed a TEST tournament (_TestPigAndPin2026) with dummy data for app testing.
  *
  *  - Uses only the existing "_Test*" player docs (no real players).
  *  - Uses real course docs for hole data (par + handicap index).
@@ -18,7 +18,7 @@
 const https = require("https");
 const os = require("os");
 
-const PROJECT = "rowdy-pwa";
+const { projectId: PROJECT } = require("./project.cjs");
 const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const COMMIT = process.argv.includes("--commit");
 
@@ -144,7 +144,7 @@ const IDX = {
 const CH = {}; // course handicap (rounded index) — simple model for test data
 for (const k of Object.keys(IDX)) CH[k] = Math.round(IDX[k]);
 
-const TID = "_TestRowdyCup2026";
+const TID = "_TestPigAndPin2026";
 const teamA = { ids: ["_TestJPSaar", "_TestShanePeterson", "_TestLouMazzarese", "_TestJasonDugan"] };
 const teamB = { ids: ["_TestRyanBenko", "_TestJakeFabozzi", "_TestSteveSloan", "_TestRyanHerndon"] };
 
@@ -173,7 +173,7 @@ const MATCHES = [
   { round: 3, n: 4, a: ["_TestJasonDugan"], b: ["_TestRyanHerndon"], fill: 0 },
 ];
 
-const LOGO = "https://firebasestorage.googleapis.com/v0/b/rowdy-pwa.firebasestorage.app/o/rowdycup-logo.svg?alt=media&token=b9048305-f81a-45a8-b26d-208497eb893a";
+const LOGO = "/images/pigandpin-logo.svg";
 
 function strokesArray(strokes, course) {
   // allocate `strokes` shots to hardest holes by hcpIndex
@@ -255,8 +255,8 @@ function buildTournament(roundIds) {
   const hbp = (ids) => { const o = {}; for (const id of ids) o[id] = IDX[id]; return o; };
   return {
     id: TID,
-    name: "TEST — Rowdy Cup 2026 (All Formats)",
-    series: "rowdyCup",
+    name: "TEST — Pig & Pin Golf Invitational 2026 (All Formats)",
+    series: "pigandpin",
     year: 2026,
     active: false,
     test: true,

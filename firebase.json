@@ -1,15 +1,18 @@
 {
   "firestore": {
+    "predeploy": "node scripts/check-deploy-project.cjs",
     "database": "(default)",
     "location": "nam5",
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },
   "storage": {
+    "predeploy": "node scripts/check-deploy-project.cjs",
     "rules": "storage.rules"
   },
   "functions": [
     {
+      "predeploy": "node scripts/check-deploy-project.cjs",
       "source": "functions",
       "codebase": "default",
       "disallowLegacyRuntimeConfig": true,
@@ -35,8 +38,9 @@
     "singleProjectMode": true
   },
   "hosting": {
-    "site": "rowdy-pwa",
-    "public": "rowdy-ui/dist",
+    "predeploy": "node scripts/check-deploy-project.cjs",
+    "site": "pigandpingolf",
+    "public": "pigandpin-ui/dist",
     "ignore": [
       "firebase.json",
       "**/.*",

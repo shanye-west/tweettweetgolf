@@ -1,14 +1,14 @@
-cd /rowdy-pwa/scripts
+cd scripts
 npx ts-node seed-tournament.ts --input data/tournament.json
 
 npx ts-node seed-tournament.ts --input data/tournament.json --force (if needed)
 
 
 {
-  "id": "", //2025RowdyCup or 2025ChristmasClassic
+  "id": "", //2025PigAndPin or 2025ChristmasClassic
   "year": 2025,
-  "name": "", //"Rowdy Cup 2025" or "Christmas Classic 2025"
-  "series": "rowdyCup", //rowdyCup or christmasClassic
+  "name": "", //"Pig & Pin Golf Invitational 2025" or "Christmas Classic 2025"
+  "series": "pigandpin", //pigandpin or christmasClassic
   "active": false,
   "tournamentLogo": "", //URL from firebase storage
   "roundIds": [],

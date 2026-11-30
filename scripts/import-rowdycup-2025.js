@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Import the REAL Rowdy Cup 2025 tournament from the scorecard CSV into prod.
+ * Import the REAL Rowdy Cup 2025 tournament from the scorecard CSV into the local emulator.
  *
  *  - Target tournament doc `tournaments/2025RowdyCup` ALREADY EXISTS (rosters +
  *    handicaps); this script only adds the missing course, 4 rounds, and 21
@@ -19,22 +19,23 @@
  *    - The Idaho Club course is created from the CSV par/SI (no yardage/rating/
  *      slope available in the data).
  *
- *  Writes via the Firestore REST API using the firebase-tools CLI refresh token
- *  (same identity as `firebase`).
+ *  Writes only to a local Firestore emulator.
  *
  *  Usage:
  *    node import-rowdycup-2025.js            # dry run: parse, build, validate
- *    node import-rowdycup-2025.js --commit   # actually write to prod
+ *    node import-rowdycup-2025.js --commit   # actually write to the local emulator
  */
 
-const https = require("https");
-const os = require("os");
+const http = require("node:http");
 const fs = require("fs");
 const path = require("path");
 
-const PROJECT = "rowdy-pwa";
-const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const COMMIT = process.argv.includes("--commit");
+const host = process.env.FIRESTORE_EMULATOR_HOST;
+if (COMMIT && !/^(127\.0\.0\.1|localhost):\d+$/.test(host || "")) {
+  throw new Error("Historical imports require a local Firestore emulator.");
+}
+const BASE = `http://${host}/v1/projects/demo-pigandpin-history/databases/(default)/documents`;
 const TID = "2025RowdyCup";
 const CSV_PATH = path.join(__dirname, "data", "rowdy_cup_2025_scorecards_complete.csv");
 
@@ -354,7 +355,7 @@ function buildIdahoClub(sampleMatch) {
 // ---------------------------------------------------------------------------
 function httpJson(url, method, body, headers) {
   return new Promise((resolve, reject) => {
-    const req = https.request(url, { method, headers: headers || {} }, (res) => {
+    const req = http.request(url, { method, headers: headers || {} }, (res) => {
       let d = "";
       res.on("data", (x) => (d += x));
       res.on("end", () => {
@@ -366,17 +367,6 @@ function httpJson(url, method, body, headers) {
     if (body) req.write(body);
     req.end();
   });
-}
-function mintToken() {
-  const c = require(os.homedir() + "/.config/configstore/firebase-tools.json");
-  const body = new URLSearchParams({
-    client_id: "563584335869-fgrhgmd47bqnekij5i8b5pr03ho849e6.apps.googleusercontent.com",
-    client_secret: "j9iVZfS8kkCEFUPaAeJV0sAi",
-    refresh_token: c.tokens.refresh_token,
-    grant_type: "refresh_token",
-  }).toString();
-  return httpJson("https://oauth2.googleapis.com/token", "POST", body, { "Content-Type": "application/x-www-form-urlencoded" })
-    .then((j) => { if (!j.access_token) throw new Error("token mint failed"); return j.access_token; });
 }
 function toValue(v) {
   if (v === null || v === undefined) return { nullValue: null };
@@ -466,11 +456,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   }
 
   if (!COMMIT) {
-    console.log("\nDRY RUN — no writes. Re-run with --commit to write to prod.\n");
+    console.log("\nDRY RUN — no writes. Re-run with --commit to write to the local emulator.\n");
     return;
   }
 
-  const token = await mintToken();
+  const token = "owner"; // Local Firestore emulator
   const matchesOnly = process.argv.includes("--matches-only");
   if (!matchesOnly) {
     console.log("\nWriting course (idahoClub)...");

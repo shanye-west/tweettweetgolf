@@ -9,22 +9,15 @@
  * Input JSON accepted formats:
  * 1) Object map: { "playerId": 12.3, ... }
  * 2) Array: [ { "playerId": "p1", "handicap": 12.3 }, ... ]
- * 3) Object with tournamentId: { "tournamentId": "2025-rowdycup", "handicapByPlayer": { ... } }
+ * 3) Object with tournamentId: { "tournamentId": "2025-pigandpin", "handicapByPlayer": { ... } }
  */
 
+import { initializePigAndPinAdmin } from "./adminApp";
 import * as admin from "firebase-admin";
 import * as fs from "fs";
 import * as path from "path";
 
-// Initialize Firebase Admin (use service-account.json if present)
-const serviceAccountPath = path.join(__dirname, "../service-account.json");
-
-if (fs.existsSync(serviceAccountPath)) {
-  const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, "utf8"));
-  admin.initializeApp({ credential: admin.credential.cert(serviceAccount as any) });
-} else {
-  admin.initializeApp();
-}
+initializePigAndPinAdmin();
 
 const db = admin.firestore();
 

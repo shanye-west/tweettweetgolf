@@ -1,8 +1,6 @@
-LAST UPDATED ON FRI JUN 12, 2026
+# Pig & Pin Golf Invitational Scripts
 
-# Rowdy Cup Scripts
-
-Scripts for seeding and managing Firestore data for the Rowdy Cup PWA.
+Scripts for seeding and managing Firestore data for the Pig & Pin Golf Invitational PWA.
 
 > **⚠️ Emergency backup only.** Routine admin work now lives in the in-app
 > Admin UI (`/admin` — tournaments, rounds, matches, players, courses, auth
@@ -99,7 +97,7 @@ Array form:
 
 Run the seed script (either include `tournamentId` inside the JSON or pass `--tournament`):
 ```bash
-npx ts-node seed-handicaps.ts --input data/update-handicaps.json --tournament 2025-rowdycup
+npx ts-node seed-handicaps.ts --input data/update-handicaps.json --tournament 2025-pigandpin
 ```
 
 Notes:
@@ -111,8 +109,7 @@ Notes:
 ## Match Editing During Testing
 
 Keep `openPublicEdits` false on every production tournament, including test tournaments.
-On November 11, 2026, it was disabled for `_TestRowdyCup2026` and verified disabled
-across all nine production tournaments. The test-auth setup script preserves this setting.
+The test-auth setup script preserves this setting.
 
 For production scoring checks, use a signed-in player listed in the match's
 `authorizedUids`, with the match unlocked. Use the Firestore emulator for tests
@@ -125,9 +122,8 @@ scoring and other triggers. Do not re-enable it for routine QA.
 
 ## Auth Scripts
 
-Production account creation is administrator-only. Firebase Authentication has
-`client.permissions.disabledUserSignup: true` (verified November 11, 2026), so
-public email/password and anonymous `accounts:signUp` requests are rejected.
+Production account creation is administrator-only. Configure Firebase Authentication in `pigandpingolf` with
+`client.permissions.disabledUserSignup: true` to restrict account creation.
 Existing players can still sign in. Create new accounts through Firebase Console
 or the Admin SDK; do not re-enable public registration to run legacy test-seeding
 scripts that call the public sign-up API. This setting lives in Firebase project
@@ -184,19 +180,19 @@ From the repository root, with Java 21 and the Firebase CLI available:
 
 ```bash
 npm --prefix scripts ci
-firebase emulators:exec --only firestore --project demo-rowdy-pii "npm --prefix scripts run test:pii"
+firebase emulators:exec --only firestore --project demo-pigandpin-pii "npm --prefix scripts run test:pii"
 ```
 
 These tests execute all three linking workflows against a local Firestore
 emulator with synthetic data. Authentication and credential loading are stubbed;
-the tests require a loopback emulator address and use only `demo-rowdy-pii`.
+the tests require a loopback emulator address and use only `demo-pigandpin-pii`.
 They verify private email storage, removal of legacy public emails, preservation
 of scouting notes, repeat linking, and failure without a partial profile update.
 
 ## Player Auth Workflow
 
 1. **Collect emails** from all players
-2. **Create auth accounts** in Firebase Console with a temporary password (e.g., "Rowdy2025!")
+2. **Create auth accounts** in Firebase Console with a temporary password unique to each player
 3. **Run link script** to connect auth accounts to player docs
 4. **Tell players** to:
    - Go to the app → Login
@@ -204,6 +200,10 @@ of scouting notes, repeat linking, and failure without a partial profile update.
    - Enter their email
    - Check email for reset link
    - Set their own password
+
+## Historical imports
+
+The inherited 2023–2025 scorecards belong to Rowdy Cup. Their importers preserve the original event IDs and write only to a loopback Firestore emulator (`demo-pigandpin-history`). The snapshot restore command also targets a local emulator.
 
 ## Templates
 

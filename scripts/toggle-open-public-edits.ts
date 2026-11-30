@@ -7,9 +7,8 @@
  * Requires `service-account.json` in the repo root (same as other seed scripts).
  */
 
+import { initializePigAndPinAdmin } from "./adminApp";
 import * as admin from "firebase-admin";
-import * as fs from "fs";
-import * as path from "path";
 
 const args = process.argv.slice(2);
 const tournamentId = args[0];
@@ -20,14 +19,7 @@ if (!tournamentId || (value !== "true" && value !== "false")) {
   process.exit(1);
 }
 
-const serviceAccountPath = path.join(__dirname, "../service-account.json");
-if (fs.existsSync(serviceAccountPath)) {
-  const svc = JSON.parse(fs.readFileSync(serviceAccountPath, "utf8"));
-  admin.initializeApp({ credential: admin.credential.cert(svc as any) });
-} else {
-  // fallback to ADC
-  admin.initializeApp();
-}
+initializePigAndPinAdmin();
 
 const db = admin.firestore();
 

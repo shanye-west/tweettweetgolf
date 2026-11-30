@@ -2,7 +2,7 @@
 /**
  * Swap teamA <-> teamB for one or more tournaments so the other team renders on
  * the LEFT (the app hardcodes teamA=left, teamB=right). Resets both team colors
- * to "" so they fall back to the series defaults (rowdyCup: teamA #132448 blue,
+ * to "" so they fall back to the series defaults (pigandpin: teamA #132448 blue,
  * teamB #bf203c red) => blue-left / red-right, matching the 2026 setup.
  *
  * Swaps, per tournament:
@@ -15,19 +15,17 @@
  * All writes are MASKED (merge) — never a full-doc replace.
  *
  * Usage:
- *   node swap-teams.js                       # dry run, default 3 historical RCs
- *   node swap-teams.js --commit
- *   node swap-teams.js 2025RowdyCup --commit # specific tournament(s)
+ *   node swap-teams.js <tournamentId> [--commit]
  */
 
 const https = require("https");
 const os = require("os");
 
-const PROJECT = "rowdy-pwa";
+const { projectId: PROJECT } = require("./project.cjs");
 const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const COMMIT = process.argv.includes("--commit");
-const ARG_TIDS = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-const TIDS = ARG_TIDS.length ? ARG_TIDS : ["2025RowdyCup", "2024RowdyCup", "2023RowdyCup"];
+const TIDS = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+if (!TIDS.length) throw new Error("Supply at least one Pig & Pin tournament ID.");
 
 // ---- REST helpers --------------------------------------------------------
 function httpJson(url, method, body, headers) {

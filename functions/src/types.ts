@@ -127,10 +127,10 @@ export interface PlayerInMatch {
 
 // =============================================================================
 // PLAYER STATS BY SERIES
-// Aggregated stats per player per tournament series (rowdyCup, christmasClassic)
+// Aggregated stats per player per tournament series (pigandpin, christmasClassic)
 // =============================================================================
 
-export type TournamentSeries = "rowdyCup" | "christmasClassic";
+export type TournamentSeries = "pigandpin" | "christmasClassic";
 
 export interface PlayerStatsBySeries {
   playerId: string;
@@ -588,7 +588,7 @@ export interface BetSettlementDoc {
 // ============================================================================
 // COMMENTS (match threads + sportsbook trash-talk feed)
 // Public-read / server-write only; all mutations go through the commentOps
-// callables. Keep this block in sync with rowdy-ui/src/types.ts.
+// callables. Keep this block in sync with pigandpin-ui/src/types.ts.
 // ============================================================================
 
 /** Which surface a comment thread belongs to. */
@@ -617,13 +617,13 @@ export interface CommentDoc {
 // default, written by the pushOps callables via the Admin SDK).
 // players/{playerId}/notifications/{id}: per-player in-app history that drives the
 // notification bell + unread badges; owner-readable (see firestore.rules).
-// Keep this block in sync with rowdy-ui/src/types.ts.
+// Keep this block in sync with pigandpin-ui/src/types.ts.
 // ============================================================================
 
 /**
  * Which feature a notification belongs to. Drives in-app badges and the
  * per-category delivery preference (players/{id}.notificationPrefs), checked at
- * send time in messaging/notify.ts. Keep in lockstep with rowdy-ui/src/types.ts.
+ * send time in messaging/notify.ts. Keep in lockstep with pigandpin-ui/src/types.ts.
  *  - chat:            match-thread + sportsbook-feed comments/replies
  *  - sportsbook:      bet challenge / accept
  *  - matchResult:     a match closes (won / lost / halved)

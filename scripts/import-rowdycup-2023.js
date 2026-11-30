@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Import the REAL Rowdy Cup 2023 tournament into prod (tournaments/2023RowdyCup,
+ * Import the REAL Rowdy Cup 2023 tournament into the local emulator (tournaments/2023RowdyCup,
  * a roster-only shell with empty roundIds). Adds 2 courses + 4 rounds + 20 matches.
  *
  *  - R1/R2/R4 come from rowdy_cup_2023_scorecards_complete.csv (standard format).
@@ -20,14 +20,16 @@
  *  Usage: node import-rowdycup-2023.js [--commit]
  */
 
-const https = require("https");
-const os = require("os");
+const http = require("node:http");
 const fs = require("fs");
 const path = require("path");
 
-const PROJECT = "rowdy-pwa";
-const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const COMMIT = process.argv.includes("--commit");
+const host = process.env.FIRESTORE_EMULATOR_HOST;
+if (COMMIT && !/^(127\.0\.0\.1|localhost):\d+$/.test(host || "")) {
+  throw new Error("Historical imports require a local Firestore emulator.");
+}
+const BASE = `http://${host}/v1/projects/demo-pigandpin-history/databases/(default)/documents`;
 const TID = "2023RowdyCup";
 const MAIN_CSV = path.join(__dirname, "data", "rowdy_cup_2023_scorecards_complete.csv");
 const SHEETS_CSV = path.join(__dirname, "data", "2023RC round 3 - Sheet1.csv");
@@ -234,8 +236,7 @@ function buildCourse(id, name, par, si) { return { id, name, tees: "", par: par.
 // ---------------------------------------------------------------------------
 // REST helpers
 // ---------------------------------------------------------------------------
-function httpJson(url, method, body, headers) { return new Promise((res, rej) => { const r = https.request(url, { method, headers: headers || {} }, (x) => { let d = ""; x.on("data", (c) => (d += c)); x.on("end", () => x.statusCode >= 400 ? rej(new Error(`HTTP ${x.statusCode} ${url}\n${d.slice(0, 600)}`)) : res(d ? JSON.parse(d) : {})); }); r.on("error", rej); if (body) r.write(body); r.end(); }); }
-function mintToken() { const c = require(os.homedir() + "/.config/configstore/firebase-tools.json"); const body = new URLSearchParams({ client_id: "563584335869-fgrhgmd47bqnekij5i8b5pr03ho849e6.apps.googleusercontent.com", client_secret: "j9iVZfS8kkCEFUPaAeJV0sAi", refresh_token: c.tokens.refresh_token, grant_type: "refresh_token" }).toString(); return httpJson("https://oauth2.googleapis.com/token", "POST", body, { "Content-Type": "application/x-www-form-urlencoded" }).then((j) => { if (!j.access_token) throw new Error("token mint failed"); return j.access_token; }); }
+function httpJson(url, method, body, headers) { return new Promise((res, rej) => { const r = http.request(url, { method, headers: headers || {} }, (x) => { let d = ""; x.on("data", (c) => (d += c)); x.on("end", () => x.statusCode >= 400 ? rej(new Error(`HTTP ${x.statusCode} ${url}\n${d.slice(0, 600)}`)) : res(d ? JSON.parse(d) : {})); }); r.on("error", rej); if (body) r.write(body); r.end(); }); }
 function toValue(v) { if (v === null || v === undefined) return { nullValue: null }; if (typeof v === "boolean") return { booleanValue: v }; if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }; if (typeof v === "string") return { stringValue: v }; if (Array.isArray(v)) return { arrayValue: { values: v.map(toValue) } }; if (typeof v === "object") { const f = {}; for (const k of Object.keys(v)) f[k] = toValue(v[k]); return { mapValue: { fields: f } }; } throw new Error("encode " + typeof v); }
 async function writeDoc(token, p, obj, mask) { const f = {}; for (const k of Object.keys(obj)) f[k] = toValue(obj[k]); const q = mask ? "?" + mask.map((x) => `updateMask.fieldPaths=${encodeURIComponent(x)}`).join("&") : ""; await httpJson(`${BASE}/${p}${q}`, "PATCH", JSON.stringify({ fields: f }), { "Content-Type": "application/json", Authorization: "Bearer " + token }); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -287,7 +288,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   if (mismatches > 0 || holeMismatches > 0) { console.error("\nAborting: fix mismatches before committing."); process.exit(1); }
   if (!COMMIT) { console.log("\nDRY RUN — no writes. Re-run with --commit.\n"); return; }
 
-  const token = await mintToken();
+  const token = "owner"; // Local Firestore emulator
   console.log("\nWriting courses..."); for (const co of courses) await writeDoc(token, `courses/${co.id}`, co);
   console.log("Writing rounds..."); for (const r of rounds) { await writeDoc(token, `rounds/${r.id}`, r); await sleep(200); }
   await sleep(3000);

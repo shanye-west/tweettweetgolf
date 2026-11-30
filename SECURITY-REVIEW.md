@@ -1,5 +1,7 @@
 **Rowdy Cup security review — November 11, 2026**
 
+This historical audit covers the original Rowdy Cup project. Pig & Pin has its own Firebase configuration.
+
 Initial recommendation: fix the access-control findings below before promoting the production app on LinkedIn. The email/scouting-note migration was working in production, but public account creation was still enabled at the time of the audit. This review does not certify the absence of vulnerabilities.
 
 **Remediation update — November 11, 2026:** public account creation is now disabled in production project `rowdy-pwa` using `client.permissions.disabledUserSignup: true`. The setting was read back successfully; all other returned authentication configuration fields, including existing email/password sign-in, were unchanged. Direct anonymous and email/password `accounts:signUp` requests both returned HTTP 400 `ADMIN_ONLY_OPERATION`; neither created an account. Administrator provisioning remains the onboarding path. This closes the new-account registration path in finding 1. Existing accounts were not disabled or revoked, and the broader membership-based read-rule recommendation remains open. No hosting or Functions deployment was needed. The findings and validation below describe the initial audit unless explicitly updated here.

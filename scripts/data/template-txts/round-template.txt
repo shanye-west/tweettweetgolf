@@ -1,11 +1,11 @@
-/rowdy-pwa/scripts
+cd scripts
 npx ts-node seed-round.ts --input data/round.json
 
 npx ts-node seed-round.ts --input data/round.json --force (if needed)
 
 {
-  "id": "2025-rowdycup-day1",
-  "tournamentId": "2025-rowdycup",
+  "id": "2025-pigandpin-day1",
+  "tournamentId": "2025-pigandpin",
   "day": 1,
   "format": "twoManBestBall",
   "courseId": "courseName",

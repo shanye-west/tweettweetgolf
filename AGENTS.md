@@ -1,4 +1,4 @@
-# AGENTS.md — Rowdy Cup PWA
+# AGENTS.md — Pig & Pin Golf Invitational PWA
 
 Canonical, tool-agnostic guide for AI coding agents (Claude Code, Cursor, Copilot, Codex, Aider, …) working in this repo. **This is the source of truth**; `CLAUDE.md` and `.github/copilot-instructions.md` are thin pointers to this file. Human contributors: start with [README.md](README.md).
 
@@ -6,22 +6,21 @@ Canonical, tool-agnostic guide for AI coding agents (Claude Code, Cursor, Copilo
 
 ## What this is
 
-A mobile-first Progressive Web App for a **12v12, Ryder-Cup–style golf tournament**. Players enter gross scores on their phones; Firebase Cloud Functions compute net scores, hole winners, match status, results, and aggregated stats in real time. Everything is **public read-only**; score entry uses anonymous auth linked to a player.
+A mobile-first Progressive Web App for a **12v12, Ryder-Cup–style golf tournament**. Players enter gross scores on their phones; Firebase Cloud Functions compute net scores, hole winners, match status, results, and aggregated stats in real time. Everything is **public read-only**; score entry uses email/password auth linked to a player.
 
-- The engine also powers a second **series**, the "Christmas Classic" (`tournament.series` = `"rowdyCup" | "christmasClassic"`, which also drives theming).
-- Served at **app.rowdycup.com**. `www.rowdycup.com` is a separate marketing site, not this app.
-- Used in production (Dec 2025 event; more events each year).
+- The engine also powers a second **series**, the optional "Christmas Classic" (`tournament.series` = `"pigandpin" | "christmasClassic"`, which also drives theming).
+- Dedicated Firebase project and Hosting site: `pigandpingolf`.
 
 ## Golden rules (read before doing anything)
 
-1. **Production is the only environment.** There is effectively one Firebase project — prod (`rowdy-pwa`). The `dev` alias in `.firebaserc` is unused; there is no staging. Every deploy and every emulator-free run touches **prod data**. **Firebase writes and deployments are allowed without a separate confirmation when needed to complete the user's requested work**, including Firestore writes, `firebase deploy`, and scripts in `scripts/`. Keep changes within the requested scope, build and validate before deploying, and confirm the target project is `rowdy-pwa`. Ask before destructive or irreversible actions that the user has not already authorized. Reads, builds, lints, and tests are safe.
+1. **Production is the only environment.** There is effectively one Firebase project — prod (`pigandpingolf`). Both the default and prod aliases resolve to `pigandpingolf`. Every deploy and every emulator-free run touches **prod data**. **Firebase writes and deployments are allowed without a separate confirmation when needed to complete the user's requested work**, including Firestore writes, `firebase deploy`, and scripts in `scripts/`. Keep changes within the requested scope, build and validate before deploying, and confirm the target project is `pigandpingolf`. Ask before destructive or irreversible actions that the user has not already authorized. Reads, builds, lints, and tests are safe.
 2. **`tsc` is the feedback loop.** The frontend `build` runs `tsc -b` first, so type errors block the build. Run builds/typecheck after edits; treat that as primary validation.
 3. **Keep scoring & rules green.** Scoring logic and `firestore.rules` are covered by extensive tests; never change them without `cd functions && npm run test:run` passing.
-4. **Strict TypeScript, no `as any`.** Narrow with the type guards in `rowdy-ui/src/types.ts` instead of casting.
+4. **Strict TypeScript, no `as any`.** Narrow with the type guards in `pigandpin-ui/src/types.ts` instead of casting.
 
 ## Monorepo layout
 
-- **`rowdy-ui/`** — React 19 + Vite 7 + TypeScript 5.9 + Tailwind 4 frontend (the PWA).
+- **`pigandpin-ui/`** — React 19 + Vite 7 + TypeScript 5.9 + Tailwind 4 frontend (the PWA).
 - **`functions/`** — Firebase Cloud Functions Gen-2 (TypeScript, Node 22). Firestore triggers + HTTPS callables for scoring, stats, betting, chat, notifications, drafts, and admin ops.
 - **`scripts/`** — Break-glass admin Node/TS scripts (seeding, exports, auth linking). Bypass callable auth/rate-limits and write straight to Firestore with a service account. See `scripts/README.md`.
 - **Root** — Firebase config: `firebase.json`, `firestore.rules`, `firestore.indexes.json`, `.firebaserc`.
@@ -29,22 +28,22 @@ A mobile-first Progressive Web App for a **12v12, Ryder-Cup–style golf tournam
 ## Commands
 
 ```bash
-# Frontend (rowdy-ui/)
-cd rowdy-ui && npm run dev        # Vite dev server (PWA enabled in dev)
-cd rowdy-ui && npm run build      # tsc -b && vite build  ← primary check
-cd rowdy-ui && npm run lint       # eslint .
-cd rowdy-ui && npm run test:run   # vitest single run
+# Frontend (pigandpin-ui/)
+cd pigandpin-ui && npm run dev        # Vite dev server (PWA enabled in dev)
+cd pigandpin-ui && npm run build      # tsc -b && vite build  ← primary check
+cd pigandpin-ui && npm run lint       # eslint .
+cd pigandpin-ui && npm run test:run   # vitest single run
 
 # Functions (functions/)
 cd functions && npm run build     # tsc
 cd functions && npm run test:run  # vitest single run (scoring/stats suites)
 cd functions && npm run serve     # build + Firebase emulators (local only)
 
-# Deploy (manual, no predeploy build hooks — BUILD FIRST; verify target is rowdy-pwa)
-cd rowdy-ui && npm run build && firebase deploy --only hosting
-cd functions && npm run build && firebase deploy --only functions
-firebase deploy --only firestore:rules
-firebase deploy --only firestore:indexes
+# Deploy (manual, no predeploy build hooks — BUILD FIRST; verify target is pigandpingolf)
+cd pigandpin-ui && npm run build && firebase deploy --project pigandpingolf --only hosting
+cd functions && npm run build && firebase deploy --project pigandpingolf --only functions
+firebase deploy --project pigandpingolf --only firestore:rules
+firebase deploy --project pigandpingolf --only firestore:indexes
 ```
 
 When a change needs new indexes, **deploy indexes before** the functions/hosting that query them.
@@ -56,7 +55,7 @@ When a change needs new indexes, **deploy indexes before** the functions/hosting
 3. When a match closes (`status.closed === true`), `updateMatchFacts` writes one immutable `playerMatchFacts/{matchId}_{playerId}` doc per rostered player (outcome, hole-by-hole `holePerformance`, momentum/clutch/ball-usage stats, context).
 4. `aggregatePlayerStats` rolls those facts up into `playerStats/{playerId}/bySeries/{series}` (and `byTournament`/`byRound`).
 5. `computeRoundTotals` denormalizes per-round point totals onto the round doc; `computeRoundSkins` computes skins; betting-settlement triggers settle wagers on match/round completion.
-6. The frontend uses Firestore `onSnapshot` listeners (see `rowdy-ui/src/hooks/`) so all UI updates live.
+6. The frontend uses Firestore `onSnapshot` listeners (see `pigandpin-ui/src/hooks/`) so all UI updates live.
 
 Editing an earlier hole can **reopen** a closed match if the math changes; facts are deleted/rewritten accordingly. Triggers are marked `retry: true` and are idempotent so requeued/out-of-order deliveries (e.g. a burst of offline writes replaying) are safe.
 
@@ -101,7 +100,7 @@ Most collections are **public-read**, but the group's private data is **signed-i
 - **Handicaps**: `strokesReceived` is an 18-element array of 0/1 (course handicaps capped at 18 → never >1 stroke/hole). Applies to **singles** and **twoManBestBall** only.
 - **Drive tracking**: shamble & scramble record which player's drive was used per hole (`trackDrives` on the round).
 - **Match status/result**: win = full `pointsValue`, halve (AS) = half, loss = 0. Early closure when lead > holes remaining (`closed`); `dormie` when lead == holes remaining; tied through 18 → AS.
-- Use the type guards in `rowdy-ui/src/types.ts` (`isSinglesFormat`, `isFourPlayerFormat`, `isDriveTrackingFormat`, …) rather than string comparisons. Hole shapes: `SinglesHoleInput`, `BestBallHoleInput`, `ShambleHoleInput`, `ScrambleHoleInput`; narrow the loose `HoleInputLoose` when the format is known. Normalize timestamps with `toDateOrNull()` and the `FirestoreTimestampLike` alias.
+- Use the type guards in `pigandpin-ui/src/types.ts` (`isSinglesFormat`, `isFourPlayerFormat`, `isDriveTrackingFormat`, …) rather than string comparisons. Hole shapes: `SinglesHoleInput`, `BestBallHoleInput`, `ShambleHoleInput`, `ScrambleHoleInput`; narrow the loose `HoleInputLoose` when the format is known. Normalize timestamps with `toDateOrNull()` and the `FirestoreTimestampLike` alias.
 
 ## Side events (the optional 9-hole games)
 
@@ -113,7 +112,7 @@ A **side event** is a for-fun game played alongside the Cup — currently a 9-ho
 - **Stroke play, gross, admin-configurable payouts.** The page shows a top-3 podium + full standings instead of a points total. `payouts[]` is a variable-length list of `{ place, amount }`, editable at any time from the admin form; tied teams pool the places they cover and split evenly.
 - Ranking is by strokes-vs-par over holes played (`thru` is displayed), which is the honest live order and collapses to raw total once everyone finishes.
 
-Where it lives: `functions/src/callables/sideEventOps.ts`; `rowdy-ui/src/utils/sideEventScoring.ts` (pure, unit-tested ranking + payout split), `hooks/useSideEvent.ts`, `routes/SideEvent.tsx` (`/side-event/:id`), `routes/SideEventScorecard.tsx` (`/side-event/:id/team/:teamId`), `routes/admin/SideEventAdmin.tsx` + `components/admin/SideEventForm.tsx`. The leaderboard is computed entirely client-side — there is no side-event Cloud Function trigger.
+Where it lives: `functions/src/callables/sideEventOps.ts`; `pigandpin-ui/src/utils/sideEventScoring.ts` (pure, unit-tested ranking + payout split), `hooks/useSideEvent.ts`, `routes/SideEvent.tsx` (`/side-event/:id`), `routes/SideEventScorecard.tsx` (`/side-event/:id/team/:teamId`), `routes/admin/SideEventAdmin.tsx` + `components/admin/SideEventForm.tsx`. The leaderboard is computed entirely client-side — there is no side-event Cloud Function trigger.
 
 ## Captains' match (the pre-draft running match)
 
@@ -126,7 +125,7 @@ A **captains' match** is a season-long singles match between the two captains, p
 - **Betting.** The Sportsbook can run four markets on it: outright winner (`captainsMatch`), a single round's winner (`captainsRound` + `captainsRoundNumber`), and two over/unders (`captainsClinchRound`, `captainsRoundsWon` + `subjectId`). There are no tee times or matches to gate them, so the book is governed by `captainsMatches/{tid}.bettingOpen` — an admin switch — and a round's own market closes once that card has any score. Nothing settles automatically: `settleCaptainsMatchBets` (admin) resolves a round or the season on demand, so a mistyped card can be fixed before money moves. The season math it settles from (`summarizeCaptainsSeason` in `helpers/captainsMatch.ts`) is a deliberate port of the client's `summarizeCaptainsMatch`; both suites assert the same real-card expectations to catch drift.
 - **Cards are saved whole.** `saveCaptainsMatchRound` validates a card and replaces `rounds.{n}` wholesale (a `FieldPath` update), copying the course's name and tees when it was played on an app course. Strokes are stored per hole (`strokesA`/`strokesB`, 0/1). **Both players get strokes off their own full course handicap** — unlike Cup singles, which spin down from the lowest handicap (`helpers/strokeCalculation.ts`) — so the admin page takes each player's course handicap for the day and places each set on the course's hardest holes, or they're ticked by hand. Players lock once any card exists.
 
-Where it lives: `functions/src/callables/captainsMatchOps.ts` + `functions/src/helpers/captainsMatch.ts` (pure validation, unit-tested); `rowdy-ui/src/utils/captainsMatchScoring.ts` (pure season math, unit-tested), `hooks/useCaptainsMatch.ts`, `components/captains/` (`CaptainsMatchSection`, `SeasonFlowGraph`, `CaptainsMatchScorecard`), `routes/CaptainsMatchRound.tsx` (`/captains-match/:tournamentId/round/:roundNumber`), `routes/admin/CaptainsMatchAdmin.tsx` + `CaptainsMatchRoundAdmin.tsx` + `components/admin/CaptainsMatchForm.tsx`.
+Where it lives: `functions/src/callables/captainsMatchOps.ts` + `functions/src/helpers/captainsMatch.ts` (pure validation, unit-tested); `pigandpin-ui/src/utils/captainsMatchScoring.ts` (pure season math, unit-tested), `hooks/useCaptainsMatch.ts`, `components/captains/` (`CaptainsMatchSection`, `SeasonFlowGraph`, `CaptainsMatchScorecard`), `routes/CaptainsMatchRound.tsx` (`/captains-match/:tournamentId/round/:roundNumber`), `routes/admin/CaptainsMatchAdmin.tsx` + `CaptainsMatchRoundAdmin.tsx` + `components/admin/CaptainsMatchForm.tsx`.
 
 ## Cloud Functions map (`functions/src/`)
 
@@ -148,14 +147,14 @@ Where it lives: `functions/src/callables/captainsMatchOps.ts` + `functions/src/h
   - `courseOps.ts` — course CRUD.
   - `contracts.ts` — shared TypeScript request/response contracts.
 
-## Frontend conventions (`rowdy-ui/src/`)
+## Frontend conventions (`pigandpin-ui/src/`)
 
 - **Routing**: `main.tsx` defines the router; routes are `lazyWithRecovery`-loaded (stale-chunk retry/reload after a deploy). Public routes + an admin subtree gated by `RequireAdmin`.
 - **Global state via contexts**: `AuthContext`, `TournamentContext` (shared tournament + roster + player cache — reuse it, don't re-subscribe), `NotificationsContext`, `ToastContext`, `LayoutContext`.
 - **Data hooks** (`hooks/`): `useMatchData`, `useRoundData`, `useTournamentData`, `usePlayerStats`, `useBets`, `useComments`, `useSkinsData`, `usePairingDraft`, `usePushNotifications`, plus offline/loading helpers (`useDebouncedSave`, `useSyncFlush`, `useResolvedLoading`, `useNetworkStatus`).
 - **PWA**: `vite-plugin-pwa` with `registerType: autoUpdate`; SW registered app-wide in `main.tsx` (60s poll + on-visibility update, deferred while on a `/match/` scorecard). Offline scoring is queued and flushed on reconnect.
 - **Styling**: Tailwind 4 via the Vite plugin. Theme CSS variables (`--team-a-default`, `--team-b-default`, `--brand-primary`); `theme-christmas` is the only alternate theme (there is **no dark theme** — emerald/amber/blue literals are canonical, per `components/ui/badge.tsx`). Use the shared `ui/` primitives (`Badge`, `Button`, `Card`, …).
-- **Env** (`rowdy-ui/.env.local`, template in `.env.example`): the `VITE_*` Firebase web config (not secret — rules protect data) plus `VITE_FIREBASE_VAPID_KEY` for web push.
+- **Env** (`pigandpin-ui/.env.local`, template in `.env.example`): optional `VITE_FIREBASE_VAPID_KEY` for web push and `VITE_RULES_NOTEBOOK_URL` for a tournament notebook. The registered web app configuration lives in `pigandpin-ui/src/firebase-config.json`.
 
 ## Security rules (`firestore.rules`)
 

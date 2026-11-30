@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Expands _TestRowdyCup2026 to a full 12v12 roster and creates Firebase Auth
+ * Expands _TestPigAndPin2026 to a full 12v12 roster and creates Firebase Auth
  * email/password accounts for every test player so you can log in as them.
  *
  * - Creates 16 new _Test* player docs (total 24 players, 12 per team)
- * - Creates Firebase Auth account for EACH test player: testname@rowdycup.com / Rowdy2026!
+ * - Creates Firebase Auth account for EACH test player: testname@pigandpin.example.invalid
  * - Links authUid on each public player doc; stores email in its private profile
  * - Updates the tournament teamA/teamB to the full 12-player roster (3 per tier)
  * - Keeps openPublicEdits:false so only authorized, signed-in match players can enter scores
@@ -17,13 +17,13 @@
 const https = require("https");
 const os = require("os");
 
-const PROJECT = "rowdy-pwa";
-const API_KEY = "AIzaSyAt561vHNjQZKEAbQbLYTbg15EfODb3o4k"; // web API key (public)
+const { apiKey: API_KEY, projectId: PROJECT } = require("../pigandpin-ui/src/firebase-config.json");
 const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const AUTH_BASE = "https://identitytoolkit.googleapis.com/v1";
 const COMMIT = process.argv.includes("--commit");
-const TID = "_TestRowdyCup2026";
-const PASSWORD = "Rowdy2026!";
+const TID = "_TestPigAndPin2026";
+const PASSWORD = process.env.PIGANDPIN_TEST_PASSWORD;
+if (COMMIT && !PASSWORD) throw new Error("Set PIGANDPIN_TEST_PASSWORD before creating test accounts.");
 
 // ---------------------------------------------------------------------------
 // HTTP helpers
@@ -148,10 +148,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Player roster  (all 24 test players)
 // ---------------------------------------------------------------------------
 // Tiers: A=3, B=3, C=3, D=3 per team
-// Email pattern: test{id-lowercased}@rowdycup.com  (strip underscores and "Test")
+// Email pattern: test{id-lowercased}@pigandpin.example.invalid  (strip underscores and "Test")
 function emailFor(id) {
-  // "_TestJPSaar" -> "testjpsaar@rowdycup.com"
-  return "test" + id.replace(/^_Test/, "").toLowerCase() + "@rowdycup.com";
+  // "_TestJPSaar" -> "testjpsaar@pigandpin.example.invalid"
+  return "test" + id.replace(/^_Test/, "").toLowerCase() + "@pigandpin.example.invalid";
 }
 
 const HANDICAPS = {
@@ -227,7 +227,6 @@ function hbp(rosterByTier) {
 
   // ---- 1. Print roster summary
   console.log(`\n=== Test tournament: ${TID} ===`);
-  console.log(`Password for ALL test accounts: ${PASSWORD}\n`);
   console.log("TEAM A — Test Aces (12 players):");
   for (const [tier, ids] of Object.entries(ROSTER_A)) {
     for (const id of ids) console.log(`  [${tier}] ${id.padEnd(22)} ${emailFor(id)}`);
@@ -293,9 +292,7 @@ function hbp(rosterByTier) {
 
   // ---- 5. Summary
   console.log("\n[4/4] Done!\n");
-  console.log("Login credentials (email / password):");
-  console.log(`  Password: ${PASSWORD}`);
-  console.log("  Emails:");
+  console.log("Test account emails:");
   for (const p of ALL_PLAYERS) console.log(`    ${emailFor(p.id)}`);
   console.log(`\nOpen test tournament in Admin UI via id: ${TID}`);
   console.log("(active:false, test:true — not shown on public home page)\n");

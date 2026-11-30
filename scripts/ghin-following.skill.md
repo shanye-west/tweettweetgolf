@@ -1,7 +1,7 @@
 # Skill: Pull handicaps from GHIN Following page
 
 A reusable prompt for **Claude for Chrome** (the browser extension). It reads your GHIN
-"Following" list and returns import-ready handicap data for the Rowdy Cup app.
+"Following" list and returns import-ready handicap data for the Pig & Pin Golf Invitational app.
 
 - **Read-only.** It never follows/unfollows anyone, opens profiles, or leaves the GHIN tab.
 - **Source of truth:** the snapshot you import is frozen per-tournament, so run this at
@@ -80,11 +80,11 @@ Save the JSON the skill prints to `scripts/data/update-handicaps.json`.
 
 If it's **playerId-keyed** (you supplied the roster), wrap it for the seed script:
 ```json
-{ "tournamentId": "2026-rowdycup", "handicapByPlayer": { "pShanePeterson": 12.3 } }
+{ "tournamentId": "2026-pigandpin", "handicapByPlayer": { "pShanePeterson": 12.3 } }
 ```
 Then:
 ```bash
-cd scripts && npx ts-node seed-handicaps.ts --input data/update-handicaps.json --tournament 2026-rowdycup
+cd scripts && npx ts-node seed-handicaps.ts --input data/update-handicaps.json --tournament 2026-pigandpin
 ```
 This writes to `tournaments/<id>.teamA/teamB.handicapByPlayer` — the per-tournament snapshot.
 ⚠️ This writes to **production** Firestore; confirm the tournament id and review the numbers first.

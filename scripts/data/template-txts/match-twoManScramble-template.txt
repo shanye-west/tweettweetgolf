@@ -1,10 +1,10 @@
-cd /rowdy-pwa/scripts
+cd scripts
 npx ts-node seed-match.ts --input data/match-twoManScramble.json
 
 {
-  "id": "2025-rowdycup-day1-match1",
-  "roundId": "2025-rowdycup-day1",
-  "tournamentId": "2025-rowdycup",
+  "id": "2025-pigandpin-day1-match1",
+  "roundId": "2025-pigandpin-day1",
+  "tournamentId": "2025-pigandpin",
   "courseHandicaps": [0, 0, 0, 0],
   "teamAPlayers": [
     {

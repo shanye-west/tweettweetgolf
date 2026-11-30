@@ -12,6 +12,7 @@
  * all documents within each. Firestore Timestamps are converted to ISO strings.
  */
 
+import project from './project.cjs';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { readFileSync, writeFileSync, existsSync } from 'fs';
@@ -97,7 +98,9 @@ async function main() {
   }
   console.log(`Using service account key: ${SERVICE_ACCOUNT_PATH}`);
 
+  project.requireProject(serviceAccount.project_id);
   initializeApp({
+    projectId: project.projectId,
     credential: cert(serviceAccount),
   });
 

@@ -1,8 +1,7 @@
 {
   "projects": {
-    "default": "rowdy-pwa",
-    "dev": "dev-rowdy-pwa",
-    "prod": "rowdy-pwa"
+    "default": "pigandpingolf",
+    "prod": "pigandpingolf"
   },
   "targets": {},
   "etags": {}

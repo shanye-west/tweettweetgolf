@@ -7,31 +7,22 @@
  * 
  * Input JSON format (single tournament object):
  * {
- *   "id": "2025-rowdycup",
+ *   "id": "2025-pigandpin",
  *   "year": 2025,
- *   "name": "Rowdy Cup 2025",
- *   "series": "rowdyCup",
+ *   "name": "Pig & Pin Golf Invitational 2025",
+ *   "series": "pigandpin",
  *   "active": true,
  *   "teamA": { "id": "teamA", "name": "...", "rosterByTier": {...}, "handicapByPlayer": {...} },
  *   "teamB": { ... }
  * }
  */
 
+import { initializePigAndPinAdmin } from "./adminApp";
 import * as admin from "firebase-admin";
 import * as fs from "fs";
 import * as path from "path";
 
-// Initialize Firebase Admin
-const serviceAccountPath = path.join(__dirname, "../service-account.json");
-
-if (fs.existsSync(serviceAccountPath)) {
-  const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, "utf8"));
-  admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount),
-  });
-} else {
-  admin.initializeApp();
-}
+initializePigAndPinAdmin();
 
 const db = admin.firestore();
 

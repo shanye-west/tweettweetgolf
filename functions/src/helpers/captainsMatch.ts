@@ -234,7 +234,7 @@ export function validateCaptainsMatchRound(data: unknown, totalRounds: number): 
 // ============================================================================
 //
 // A server-side port of summarizeCaptainsMatch in
-// rowdy-ui/src/utils/captainsMatchScoring.ts, trimmed to what bet settlement
+// pigandpin-ui/src/utils/captainsMatchScoring.ts, trimmed to what bet settlement
 // needs. The two packages share no code (separate tsconfig projects, no
 // cross-imports) and already keep parallel copies of matchScoring/types, so this
 // mirrors that convention. Its unit tests assert the same expected values as the

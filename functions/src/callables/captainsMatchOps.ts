@@ -7,7 +7,7 @@
  * side events, the match lives in its own collection (captainsMatches, keyed by
  * tournament id) and never writes `rounds`/`matches`, so no scoring, stats,
  * skins, betting or notification trigger can see it. The running status is
- * computed client-side (rowdy-ui/src/utils/captainsMatchScoring.ts).
+ * computed client-side (pigandpin-ui/src/utils/captainsMatchScoring.ts).
  *
  * Everything here is written via the Admin SDK, which bypasses rules — so every
  * callable starts with requireAdmin().

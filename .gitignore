@@ -93,7 +93,7 @@ scripts/data/update-handicaps.json
 scripts/data/player-emails.json
 
 # Lighthouse reports
-rowdy-pwa.web.app-lighthouse-report.json
+pigandpingolf.web.app-lighthouse-report.json
 
 # Random plans
 UI-Stats-Plan.md

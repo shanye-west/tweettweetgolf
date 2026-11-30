@@ -20,7 +20,7 @@
 const https = require("https");
 const os = require("os");
 
-const PROJECT = "rowdy-pwa";
+const { projectId: PROJECT } = require("./project.cjs");
 const V1 = "https://firestore.googleapis.com/v1";
 const DOCS = `${V1}/projects/${PROJECT}/databases/(default)/documents`;
 

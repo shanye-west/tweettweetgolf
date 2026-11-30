@@ -1,5 +1,5 @@
 /**
- * Firebase Cloud Functions for Rowdy Cup PWA
+ * Firebase Cloud Functions for Pig & Pin Golf Invitational PWA
  * 
  * This file orchestrates all cloud functions, importing shared logic from modules.
  * 

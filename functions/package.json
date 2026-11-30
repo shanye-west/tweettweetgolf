@@ -13,11 +13,11 @@
     "gen:handbook": "node scripts/gen-rules-handbook.mjs",
     "test": "vitest",
     "test:run": "vitest run",
-    "serve": "npm run build && firebase emulators:start --only functions",
-    "shell": "npm run build && firebase functions:shell",
+    "serve": "npm run build && firebase emulators:start --project demo-pigandpin --only functions,firestore",
+    "shell": "npm run build && firebase functions:shell --project demo-pigandpin",
     "start": "npm run shell",
-    "deploy": "firebase deploy --only functions",
-    "logs": "firebase functions:log"
+    "deploy": "firebase deploy --project pigandpingolf --only functions",
+    "logs": "firebase functions:log --project pigandpingolf"
   },
   "dependencies": {
     "firebase-admin": "^13.10.0",

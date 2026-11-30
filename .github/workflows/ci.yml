@@ -7,18 +7,18 @@ on:
 
 jobs:
   frontend:
-    name: Frontend (rowdy-ui)
+    name: Frontend (pigandpin-ui)
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: rowdy-ui
+        working-directory: pigandpin-ui
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: rowdy-ui/package-lock.json
+          cache-dependency-path: pigandpin-ui/package-lock.json
       - run: npm ci
       # One unpatched low-severity deepmerge advisory remains in Workbox's
       # build-only dependency chain; production dependencies must audit clean.

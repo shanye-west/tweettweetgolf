@@ -40,7 +40,7 @@ export const sendTestPush = onCall({ timeoutSeconds: 60 }, async (request: Calla
     const result = await getMessaging().sendEachForMulticast({
       tokens: chunk,
       data: {
-        title: "Rowdy Cup test notification",
+        title: "Pig & Pin Golf Invitational test notification",
         body: "Push notifications are working on this device. Only you received this test.",
         link: "/settings/notifications",
         category: "test",
