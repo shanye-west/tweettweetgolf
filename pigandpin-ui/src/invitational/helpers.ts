@@ -45,3 +45,10 @@ export function positions(scores: (number | null)[]) {
     return (tied ? "T" : "") + place;
   });
 }
+
+export const inputCls =
+  "w-full min-w-0 rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-foreground disabled:opacity-60";
+export const btnCls =
+  "inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground disabled:opacity-40";
+export const btnPrimaryCls =
+  "inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40";
