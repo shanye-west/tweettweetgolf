@@ -1,9 +1,9 @@
 import firebaseConfig from "./firebase-config.json";
 import { initializeApp } from "firebase/app";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
-import { getFunctions } from "firebase/functions";
+import { connectFirestoreEmulator, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
+import { connectFunctionsEmulator, getFunctions } from "firebase/functions";
 import { 
-  getAuth,
+  connectAuthEmulator, getAuth,
   setPersistence,
   browserLocalPersistence,
   signInWithEmailAndPassword,
@@ -13,7 +13,11 @@ import {
   type User
 } from "firebase/auth";
 
-export const app = initializeApp(firebaseConfig);
+const useEmulators = import.meta.env.VITE_USE_EMULATORS === "true" &&
+  ["localhost", "127.0.0.1"].includes(location.hostname);
+export const app = initializeApp(useEmulators
+  ? { ...firebaseConfig, projectId: "demo-pigandpin-invitational", apiKey: "demo-key", authDomain: "localhost" }
+  : firebaseConfig);
 
 export const auth = getAuth(app);
 export const functions = getFunctions(app);
@@ -33,6 +37,12 @@ export const db = initializeFirestore(app, {
   }),
   experimentalAutoDetectLongPolling: true,
 });
+
+if (useEmulators) {
+  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  connectFunctionsEmulator(functions, "127.0.0.1", 5001);
+}
 
 // Export auth utilities for use in AuthContext
 export {

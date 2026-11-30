@@ -1,107 +1,34 @@
-# Pig & Pin Golf Invitational PWA 🏌️
+# Pig & Pin Golf Invitational
 
-A mobile-first Progressive Web App for a **12v12, Ryder-Cup–style golf tournament**. Players enter gross scores on their phones; the app computes net scores, hole winners, live match status, and full historical stats in real time. Everyone else watches live, read-only.
+A mobile scorecard and live leaderboard for two days of two-man best ball. Each player records a gross score per hole. Individual gross and net standings span both days. Each pair competes for a separate net best-ball prize each day. Every par 3 has a closest-to-the-pin contest.
 
-The Firebase project and default Hosting site are both `pigandpingolf`. The default tournament series is `pigandpin`.
+## Running an event
 
-> **AI agents / coding assistants:** read [AGENTS.md](AGENTS.md) — it's the canonical technical guide.
+1. Sign in at `/login` and open **Admin**. Use **Player directory** to add players and link their Firebase Authentication accounts. Add each rated tee set and its 18 holes to **Course library**.
+2. Create an event, enter its start time in your local timezone, and select the entrants and their handicap indexes. The displayed order splits the field into equal halves. Use **Move up** to resolve a tie at the cutoff, then freeze the field.
+3. Draw partners offline. Record one Tier B partner for each Tier A player. Save a private draft or publish all pairs together within 48 hours of the start.
+4. Select each day’s course, arrange pairs into scoring groups, and set optional local tee times. Once scoring starts, the schedule and course snapshot are fixed.
+5. A linked member of a foursome can open its card, save gross scores for all four players and post pin distances. Open the app and scorecard online before going out of coverage. Saved player edits queue on the device and sync on reconnect. Admins can correct entries from the same card while the day is open.
+6. Lock each day after reviewing the cards. In **Official awards**, select the winners and save. Reopening a day clears the decisions that depend on it. Calculated standings always reflect the card.
 
----
+## Local development
 
-## What it does
+Use Node 22. Run `npm ci` in `pigandpin-ui`, `functions`, and `scripts`. The default web configuration points to Firebase project `pigandpingolf`.
 
-- **Live match-play scoring** in four formats — Singles, Two-Man Best Ball, Two-Man Shamble, Two-Man Scramble — with automatic net scoring, hole winners, dormie/early-close logic, and per-hole stroke handicaps.
-- **Cup leaderboard** with a live score tracker (points to win, confirmed vs. projected).
-- **Round pages & recaps** — schedule, per-round scores, skins games (gross/net pots), and rich Round Recaps (scoring leaders, per-hole averages, vs-all records).
-- **Teams & rosters** by tier (A/B/C/D), team colors and logos.
-- **Player profiles** — lifetime and per-series records, format breakdowns, badges, head-to-head.
-- **Tournament history** — every past event, read-only.
-- **Captains' live snake-draft** for setting pairings, and a pre-draft **Draft Pool** dashboard.
-- **Sportsbook** — peer-to-peer wagers (match bets, over/unders, round & futures markets) with an in-play view and a settle-up ledger.
-- **Chat & trash talk** — match threads and a tournament-wide feed with emoji reactions and replies.
-- **Push notifications** (chat, bets, match & tournament events) with per-category preferences.
-- **Installable PWA** — offline-tolerant scoring that queues and syncs on reconnect; auto-updates after deploys.
-- **Admin console** (`/admin`) — manage tournaments, rounds, matches, players, courses, handicaps, locks, and score corrections.
+For local-only development with Java 21 and the Firebase CLI, run `npm --prefix functions run serve` and, in another terminal, `VITE_USE_EMULATORS=true npm --prefix pigandpin-ui run dev`. Open localhost on port 5174. The local app uses the `demo-pigandpin-invitational` project.
 
-## Tech stack
+## Validation and deployment
 
-- **Frontend:** React 19, Vite 7, TypeScript 5.9 (strict), Tailwind CSS 4, `vite-plugin-pwa`. PWA served via Firebase Hosting.
-- **Backend:** Firebase Cloud Functions Gen-2 (TypeScript, Node 22) — Firestore triggers + HTTPS callables.
-- **Data / auth:** Cloud Firestore (real-time `onSnapshot`), Firebase Authentication (email/password sign-in for linked players), FCM (web push).
+From the repository root:
 
-## Repository layout
-
-| Path | What's there |
-|---|---|
-| [`pigandpin-ui/`](pigandpin-ui/) | React + Vite frontend (the PWA) |
-| [`functions/`](functions/) | Cloud Functions — scoring, stats, betting, chat, notifications, drafts, admin |
-| [`scripts/`](scripts/) | Break-glass admin scripts (seeding, exports, auth linking) — see [`scripts/README.md`](scripts/README.md) |
-| Root | `firebase.json`, `firestore.rules`, `firestore.indexes.json`, `.firebaserc` |
-| [`AGENTS.md`](AGENTS.md) | Deep technical guide (architecture, data model, scoring contracts) |
-
-## Getting started (local dev)
-
-**Prerequisites:** Node 22, `npm`, and the Firebase CLI (`npm i -g firebase-tools`).
-
-```bash
-# 1. Frontend
-cd pigandpin-ui
-cp .env.example .env.local        # optional push key and rules notebook URL
-npm install
-npm run dev                       # http://localhost:5174
-
-# 2. Functions (optional — for backend work)
-cd ../functions
-npm install
-npm run build
-npm run serve                     # local Functions and Firestore emulators
+```sh
+npm --prefix functions run build
+npm --prefix functions run test:run
+npm --prefix pigandpin-ui run build
+npm --prefix pigandpin-ui run test:run
+firebase emulators:exec --only firestore --project demo-pigandpin-invitational "node --test scripts/tests/invitational.test.cjs"
+firebase deploy --only firestore --project pigandpingolf
+firebase deploy --only functions,hosting --project pigandpingolf
 ```
 
-The frontend uses the registered Pig & Pin web app in `pigandpin-ui/src/firebase-config.json`. Its public SDK configuration is checked in so every checkout connects to the same project.
-
-For the first launch, create the default Firestore database, enable Email/Password sign-in and configure admin-provisioned accounts in `pigandpingolf`. Deploy the rules and indexes, configure the Functions secrets used by the app (including `XAI_API_KEY` for Rules Official), then deploy Functions and Hosting. Create and link the first administrator in the new project before setting up the tournament in `/admin`.
-
-### Everyday commands
-
-```bash
-# pigandpin-ui/
-npm run build      # tsc -b && vite build   (type errors block the build)
-npm run lint       # eslint .
-npm run test:run   # vitest, single run
-
-# functions/
-npm run build      # tsc
-npm run test:run   # vitest (scoring + stats suites)
-```
-
-## Deploying
-
-Build before deploying. The predeploy hooks check that the resolved Firebase project is `pigandpingolf`. Run each command below from the repository root.
-
-```bash
-# Frontend
-npm --prefix pigandpin-ui run build && firebase deploy --project pigandpingolf --only hosting
-
-# Cloud Functions
-npm --prefix functions run build && firebase deploy --project pigandpingolf --only functions
-
-# Security rules / indexes  (deploy indexes BEFORE code that queries them)
-firebase deploy --project pigandpingolf --only firestore:rules
-firebase deploy --project pigandpingolf --only firestore:indexes
-```
-
-## How the app works (in one breath)
-
-Players write a gross score to a single field (`matches/{id}.holes.{N}.input`). A Cloud Function recomputes match `status` and `result` on every write. When a match closes, per-player stat records are written and rolled up into lifetime/per-series aggregates. The UI subscribes to Firestore in real time, so scores, standings, and stats update live on every phone. Security rules keep the whole database public-read while allowing players to write **only** their own hole scores; everything else is written server-side.
-
-Full data model, collection reference, scoring contracts, and the Cloud Functions map are in **[AGENTS.md](AGENTS.md)**.
-
-## For tournament admins
-
-Day-to-day setup lives in the in-app **Admin console** at `/admin` (admin accounts only): create/edit tournaments, rounds, matches, players, and courses; set handicaps; lock/unlock rounds and matches; override scores; and recompute stats. The [`scripts/`](scripts/) folder holds break-glass equivalents (bulk seeding, auth-account linking, exports) for when the UI can't do something or auth is down mid-event — see [`scripts/README.md`](scripts/README.md), including the player onboarding / login flow.
-
-## Further reading
-
-- **[AGENTS.md](AGENTS.md)** — architecture, Firestore collections, scoring & stats contracts, function map, conventions (the technical bible).
-- **[SCORING-LEADERS-IMPLEMENTATION.md](SCORING-LEADERS-IMPLEMENTATION.md)** — round-recap scoring-leaders feature.
-- **[scripts/README.md](scripts/README.md)** — seeding, exports, and player auth workflow.
+The Functions entry point is `functions/src/invitational/index.ts`. It exports event management, account linking, and shared player and course administration. Public event data and scorecards live in `invitationals`. Firebase predeploy hooks check the target project.

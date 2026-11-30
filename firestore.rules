@@ -1,6 +1,35 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    match /invitationals/{eventId} {
+      allow read: if true;
+      match /cards/{cardId} {
+        allow read: if true;
+        function member(ids, n) {
+          return ids.size() > n && get(/databases/$(database)/documents/players/$(ids[n])).data.get('authUid', '') == request.auth.uid;
+        }
+        function validEntry(values, ids, n, minimum) {
+          return ids.size() <= n || values.get(ids[n], null) == null ||
+            (values[ids[n]] is int && values[ids[n]] >= minimum);
+        }
+        function validMap(values, ids, minimum) {
+          return values is map && values.keys().hasOnly(ids) &&
+            validEntry(values, ids, 0, minimum) && validEntry(values, ids, 1, minimum) &&
+            validEntry(values, ids, 2, minimum) && validEntry(values, ids, 3, minimum);
+        }
+        function validUpdate(old, next) {
+          return next.diff(old).affectedKeys().hasOnly(['gross','pins']) &&
+            validMap(next.gross, old.players, 1) && validMap(next.pins, old.players, 0) &&
+            (old.par3 || next.pins.size() == 0) &&
+            next.gross.keys().hasAll(old.gross.keys()) && next.pins.keys().hasAll(old.pins.keys());
+        }
+        allow update: if request.auth != null && validUpdate(resource.data, request.resource.data) &&
+          !get(/databases/$(database)/documents/invitationals/$(eventId)).data.days[resource.data.day].locked &&
+          (member(resource.data.players, 0) || member(resource.data.players, 1) ||
+           member(resource.data.players, 2) || member(resource.data.players, 3));
+      }
+    }
+
     // ------------------------------------------------------------------
     // NOTE: There is intentionally NO catch-all `match /{document=**}`
     // read rule. Firestore rules are additive (OR), so a wildcard

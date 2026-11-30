@@ -4,12 +4,9 @@ Canonical, tool-agnostic guide for AI coding agents (Claude Code, Cursor, Copilo
 
 ---
 
-## What this is
+## Current Invitational
 
-A mobile-first Progressive Web App for a **12v12, Ryder-Cup–style golf tournament**. Players enter gross scores on their phones; Firebase Cloud Functions compute net scores, hole winners, match status, results, and aggregated stats in real time. Everything is **public read-only**; score entry uses email/password auth linked to a player.
-
-- The engine also powers a second **series**, the optional "Christmas Classic" (`tournament.series` = `"pigandpin" | "christmasClassic"`, which also drives theming).
-- Dedicated Firebase project and Hosting site: `pigandpingolf`.
+The production app runs two-day best-ball stroke play. See README.md for roster, partner draw, foursomes, offline score entry, official awards and deployment. The frontend routes under `pigandpin-ui/src/invitational/` share the pure scoring model in `functions/src/invitational/model.ts`. Live Firebase Functions are exported from `functions/src/invitational/index.ts`. The Cup architecture described further below is inherited reference material.
 
 ## Golden rules (read before doing anything)
 
@@ -48,7 +45,7 @@ firebase deploy --project pigandpingolf --only firestore:indexes
 
 When a change needs new indexes, **deploy indexes before** the functions/hosting that query them.
 
-## Architecture & data flow
+## Inherited Cup architecture & data flow
 
 1. A player writes a gross score to `matches/{id}.holes.{N}.input` — the **only** field clients may write (enforced by security rules).
 2. `computeMatchOnWrite` (Firestore trigger) recomputes `status` + `result` on every match write. It caches round context on the match doc (`_lastComputed`) and guards re-runs with `_computeSig` to avoid redundant work.

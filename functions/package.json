@@ -1,7 +1,7 @@
 {
   "name": "functions",
   "private": true,
-  "main": "lib/index.js",
+  "main": "lib/invitational/index.js",
   "type": "module",
   "engines": {
     "node": "22"
@@ -13,7 +13,7 @@
     "gen:handbook": "node scripts/gen-rules-handbook.mjs",
     "test": "vitest",
     "test:run": "vitest run",
-    "serve": "npm run build && firebase emulators:start --project demo-pigandpin --only functions,firestore",
+    "serve": "npm run build && firebase emulators:start --project demo-pigandpin-invitational --only auth,functions,firestore",
     "shell": "npm run build && firebase functions:shell --project demo-pigandpin",
     "start": "npm run shell",
     "deploy": "firebase deploy --project pigandpingolf --only functions",

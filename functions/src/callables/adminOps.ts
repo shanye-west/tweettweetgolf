@@ -838,6 +838,10 @@ export const deletePlayer = onCall(async (request) => {
     throw new HttpsError("not-found", "Player not found");
   }
 
+  const invited = await db().collection("invitationals").where("playerIds", "array-contains", playerId).limit(1).get();
+  if (!invited.empty) {
+    throw new HttpsError("failed-precondition", "This player is on an Invitational roster.");
+  }
   const factsSnap = await db()
     .collection("playerMatchFacts")
     .where("playerId", "==", playerId)
