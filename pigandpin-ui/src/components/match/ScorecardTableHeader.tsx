@@ -47,7 +47,7 @@ export function ScorecardTableHeader({
     <thead>
       {/* HEADER ROW - Hole Numbers: 1-9 | OUT | 10-18 | IN | TOT */}
       <tr style={{ 
-        backgroundColor: tSeries === "christmasClassic" ? "#b8860b" : "#1e293b",
+        backgroundColor: tSeries === "christmasClassic" ? "#b8860b" : "#0e3610",
         color: "white" 
       }}>
         <th 
@@ -55,7 +55,7 @@ export function ScorecardTableHeader({
           style={{ 
             width: labelWidth, 
             minWidth: labelWidth,
-            backgroundColor: tSeries === "christmasClassic" ? "#b8860b" : "#1e293b"
+            backgroundColor: tSeries === "christmasClassic" ? "#b8860b" : "#0e3610"
           }}
         >
           HOLE
@@ -75,8 +75,8 @@ export function ScorecardTableHeader({
           style={{ 
             width: totalColWidth, 
             minWidth: totalColWidth,
-            backgroundColor: tSeries === "christmasClassic" ? "#996f00" : "#334155",
-            borderColor: tSeries === "christmasClassic" ? "#8b6914" : "#475569"
+            backgroundColor: tSeries === "christmasClassic" ? "#996f00" : "#1d4a20",
+            borderColor: tSeries === "christmasClassic" ? "#8b6914" : "#2a5c2e"
           }}
         >OUT</th>
         {/* Back 9 - post-match cells have border and tint */}
@@ -91,7 +91,7 @@ export function ScorecardTableHeader({
               style={{ 
                 width: cellWidth, 
                 minWidth: cellWidth,
-                borderColor: tSeries === "christmasClassic" ? "#8b6914" : "#475569",
+                borderColor: tSeries === "christmasClassic" ? "#8b6914" : "#2a5c2e",
                 ...(isPostMatch ? { opacity: 0.7 } : {}),
               }}
             >
@@ -104,8 +104,8 @@ export function ScorecardTableHeader({
           style={{ 
             width: totalColWidth, 
             minWidth: totalColWidth,
-            backgroundColor: tSeries === "christmasClassic" ? "#996f00" : "#334155",
-            borderColor: tSeries === "christmasClassic" ? "#8b6914" : "#475569"
+            backgroundColor: tSeries === "christmasClassic" ? "#996f00" : "#1d4a20",
+            borderColor: tSeries === "christmasClassic" ? "#8b6914" : "#2a5c2e"
           }}
         >IN</th>
         <th 
@@ -113,7 +113,7 @@ export function ScorecardTableHeader({
           style={{ 
             width: totalColWidth, 
             minWidth: totalColWidth,
-            backgroundColor: tSeries === "christmasClassic" ? "#8b6914" : "#475569"
+            backgroundColor: tSeries === "christmasClassic" ? "#8b6914" : "#2a5c2e"
           }}
         >TOT</th>
       </tr>

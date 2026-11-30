@@ -1,6 +1,5 @@
 /* pigandpin-ui/src/index.css */
-/* Google Fonts (Fraunces + Space Grotesk) are loaded via <link> in index.html, not @import,
-   to avoid render-blocking the stylesheet. */
+/* Cinzel display font is self-hosted (@fontsource/cinzel), imported in main.tsx. */
 
 /* Tailwind CSS */
 @import "tailwindcss";
@@ -29,19 +28,22 @@
   --color-ring: hsl(var(--ring));
 
   /* Brand Colors */
-  --color-brand-primary: #132448;
-  --color-brand-secondary: #bf203c;
-  --color-brand-accent: #ffffff;
+  --color-brand-primary: #0e3610;
+  --color-brand-secondary: #a10a08;
+  --color-brand-accent: #fdf2de;
+  --color-brand-gold: #c4a55d;
+  --color-brand-gold-light: #e0cb95;
+  --color-brand-cream: #fdf2de;
   
   /* Team Defaults */
-  --color-team-a: #132448;
-  --color-team-b: #bf203c;
+  --color-team-a: #0e3610;
+  --color-team-b: #a10a08;
   
-  /* Font — system fonts only. (A Google Fonts link for Space Grotesk /
-     Fraunces existed until Nov 2026 but its URL was invalid, so those never
-     loaded; this is the stack the app has actually rendered with.) */
-  --font-sans: "Segoe UI", sans-serif;
-  --font-display: "Times New Roman", serif;
+  /* Fonts — Cinzel (self-hosted via @fontsource, so it works offline) for
+     the invite's engraved Roman capitals; system sans for body and scores. */
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Cinzel", "Times New Roman", serif;
+  --font-serif: "Cinzel", "Times New Roman", serif;
 
   /* Dropdown menus (hamburger, notification bell) — subtle open scale/fade.
      Defined here so Tailwind generates the `animate-menu-open` utility. */
@@ -57,45 +59,50 @@
   :root {
     /* Native form controls / scrollbars follow the active theme. */
     color-scheme: light;
-    --background: 210 40% 98%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 221 58% 18%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 349 71% 44%;
-    --secondary-foreground: 0 0% 100%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 210 40% 94%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 84% 60%;
+    /* Pig & Pin Temecula Invitational — from the Save-the-Date invite:
+       forest green, crimson ribbon, cream card stock, gold rules. */
+    --background: 43 61% 92%;
+    --foreground: 102 40% 10%;
+    --card: 42 100% 97%;
+    --card-foreground: 102 40% 10%;
+    --popover: 42 100% 97%;
+    --popover-foreground: 102 40% 10%;
+    --primary: 123 59% 13%;
+    --primary-foreground: 42 100% 97%;
+    --secondary: 1 91% 33%;
+    --secondary-foreground: 42 100% 97%;
+    --muted: 43 52% 87%;
+    --muted-foreground: 48 16% 32%;
+    --accent: 44 57% 87%;
+    --accent-foreground: 102 40% 10%;
+    --destructive: 1 91% 33%;
     --destructive-foreground: 0 0% 100%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 221 58% 18%;
+    --border: 44 47% 78%;
+    --input: 44 47% 78%;
+    --ring: 123 59% 13%;
 
-    /* --- PIG & PIN (SUMMER/DEFAULT) THEME --- */
-    --brand-primary: #132448;
-    /* Lighter stop for the primary-button / brand gradient. */
-    --brand-primary-2: #1f3a69;
-    --brand-secondary: #bf203c;
-    --brand-accent: #ffffff;
-    
+    --brand-primary: #0e3610;    /* forest green */
+    --brand-primary-2: #1d5a22;  /* lighter green for gradients */
+    --brand-deep: #08260b;       /* darkest green */
+    --brand-secondary: #a10a08;  /* crimson */
+    --brand-gold: #c4a55d;
+    --brand-gold-light: #e0cb95;
+    --brand-gold-dark: #927d43;
+    --brand-cream: #fdf2de;
+    --brand-accent: #fdf2de;
+
     /* UI Colors */
-    --app-bg: #f6f6f6;
+    --app-bg: #f7f0de;
     /* Status bar + header colour (see .app-header). */
-    --header-bg: #132448;
-    --card-bg: #ffffff;
-    --text-primary: #0f172a;
-    --text-secondary: #64748b;
-    --divider: #e2e8f0;
-    
+    --header-bg: #0e3610;
+    --card-bg: #fffbf2;
+    --text-primary: #15230f;
+    --text-secondary: #5e5944;
+    --divider: #e2d4ae;
+
     /* Team Defaults */
-    --team-a-default: #132448;
-    --team-b-default: #bf203c;
+    --team-a-default: #0e3610;
+    --team-b-default: #a10a08;
 
     /* Dimensions */
     --header-height: 64px;
@@ -236,7 +243,7 @@
      (html sits outside body.theme-christmas, so Layout also toggles the theme
      class on <html>.) */
   html {
-    background-color: #132448;
+    background-color: #0e3610;
   }
   html.theme-christmas {
     background-color: #00863c;
@@ -310,7 +317,7 @@
            transition-colors duration-150;
   }
   .bottom-nav-item[aria-current="page"] {
-    color: var(--brand-primary);
+    color: var(--brand-secondary);
   }
 
   /* Sticky Header - extends into safe area (notch area) on mobile */
@@ -329,6 +336,8 @@
        colour over it as an image: background-image: linear-gradient(c, c). */
     background-color: var(--header-bg);
     color: var(--brand-accent);
+    /* Gold rule under the header, like the invite's gilt borders. */
+    box-shadow: inset 0 -3px 0 var(--brand-gold);
     height: calc(var(--header-height) + env(safe-area-inset-top, 0px));
     padding-top: env(safe-area-inset-top, 0px);
     /* Solid and NOT blurred: a backdrop-filter stops iOS sampling the header

@@ -301,7 +301,7 @@ export default function Card() {
         </Link>
         <div className="mt-1 flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="font-serif text-2xl font-bold leading-tight text-foreground">
+            <h1 className="font-display text-2xl font-bold leading-tight text-[var(--brand-primary)]">
               Day {day} · Group {groupIndex + 1}
             </h1>
             <p className="truncate text-sm text-muted-foreground">

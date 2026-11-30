@@ -93,7 +93,7 @@ export default function ScoreGrid({
                   b = rows[1][i].net;
                 return a === null ? b : b === null ? a : Math.min(a, b);
               });
-              const color = index === 0 ? "#194c54" : "#7c3d48";
+              const color = index === 0 ? "#1d5a22" : "#a10a08";
               const team = index === 0 ? "A" : "B";
               return (
                 <Fragment key={pairId}>

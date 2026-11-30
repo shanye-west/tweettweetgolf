@@ -3,6 +3,8 @@ import { markAppUpdateAvailable } from "./hooks/useAppUpdate";
 import ReactDOM from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { registerSW } from "virtual:pwa-register";
+import "@fontsource/cinzel/latin-600.css";
+import "@fontsource/cinzel/latin-700.css";
 import "./index.css";
 import "./firebase";
 import { recoverFromStaleChunk } from "./utils/swRecovery";

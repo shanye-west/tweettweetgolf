@@ -41,9 +41,18 @@ export default function Shell() {
   return (
     <>
       <header className="app-header">
-        <Link to={base || "/"} className="flex min-w-0 items-center gap-2.5">
-          <img src="/images/pigandpin-logo.svg" alt="" className="h-9 w-9 shrink-0" />
-          <span className="truncate font-serif text-xl font-bold tracking-tight">Pig &amp; Pin</span>
+        <Link to={base || "/"} className="flex min-w-0 items-center gap-2.5" aria-label="Pig & Pin home">
+          <img
+            src="/images/pigandpin-mark.png"
+            alt=""
+            className="h-10 w-10 shrink-0 rounded-lg ring-2 ring-[var(--brand-gold)]"
+          />
+          <span className="min-w-0 leading-none">
+            <span className="block truncate font-display text-lg font-bold tracking-wide">Pig &amp; Pin</span>
+            <span className="mt-0.5 block truncate font-display text-[0.6rem] font-semibold tracking-[0.2em] text-[var(--brand-gold-light)]">
+              TEMECULA INVITATIONAL
+            </span>
+          </span>
         </Link>
         <div className="flex items-center gap-1">
           {!isStandalone() && (

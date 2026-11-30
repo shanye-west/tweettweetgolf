@@ -733,7 +733,7 @@ export default function Admin() {
         <Link to="/" className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground">
           <ChevronLeft className="h-4 w-4" /> App
         </Link>
-        <h1 className="mt-1 font-serif text-2xl font-bold text-foreground">Admin</h1>
+        <h1 className="mt-1 font-display text-2xl font-bold text-[var(--brand-primary)]">Admin</h1>
         {error && <div className="mt-3"><Note tone="warn">{error}</Note></div>}
         <div className="mt-4 grid grid-cols-2 gap-2">
           {[
@@ -787,7 +787,7 @@ export default function Admin() {
         <ChevronLeft className="h-4 w-4" /> Admin
       </Link>
       <div className="mb-3 mt-1 flex items-end justify-between gap-3">
-        <h1 className="min-w-0 truncate font-serif text-2xl font-bold text-foreground">{event?.name ?? "New event"}</h1>
+        <h1 className="min-w-0 truncate font-display text-2xl font-bold text-[var(--brand-primary)]">{event?.name ?? "New event"}</h1>
         {event && (
           <Link to={"/event/" + event.id} className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[var(--brand-secondary)]">
             View <ExternalLink className="h-3 w-3" />

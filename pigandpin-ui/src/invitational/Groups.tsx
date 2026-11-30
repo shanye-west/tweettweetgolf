@@ -24,7 +24,7 @@ export default function Groups() {
 
   return (
     <div className="px-4 py-5">
-      <h1 className="px-1 font-serif text-2xl font-bold text-foreground">Groups</h1>
+      <h1 className="px-1 font-display text-2xl font-bold text-[var(--brand-primary)]">Groups</h1>
       <div className="mt-3">
         <Segmented<Day>
           label="Day"

@@ -2,11 +2,21 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/images/pigandpin-logo.svg" />
-    <!-- Brand navy; swapped to the festive red for Christmas Classic at runtime (see Layout). -->
-    <meta name="theme-color" content="#132448" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <!-- Brand forest green (matches the header). -->
+    <meta name="theme-color" content="#0e3610" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Pig &amp; Pin Golf Invitational</title>
+    <title>The Pig &amp; Pin Temecula Invitational</title>
+    <meta name="description" content="Live scoring and leaderboard for the Pig &amp; Pin Temecula Invitational golf tournament." />
+    <!-- Link previews (iMessage, Slack, etc.) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="The Pig &amp; Pin Temecula Invitational" />
+    <meta property="og:description" content="Live scoring and leaderboard — two days of two-man best ball." />
+    <meta property="og:image" content="https://pigandpingolf.web.app/images/og-image.png" />
+    <meta property="og:url" content="https://pigandpingolf.web.app/" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
 
     <!-- Preconnect to Firebase origins for faster initial load -->
     <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
@@ -16,7 +26,7 @@
     <link rel="dns-prefetch" href="https://apis.google.com" />
 
     <!-- iOS PWA support -->
-    <link rel="apple-touch-icon" href="/pwa-192x192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!-- Standardized mobile web app meta (keep apple-prefixed for older iOS compatibility) -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -36,7 +46,7 @@
          blank white screen on slow networks / cold caches. -->
     <style>
       /* Header colour behind the status bar from the very first paint. */
-      html { background-color: #132448; }
+      html { background-color: #0e3610; }
       .boot-splash {
         position: fixed;
         inset: 0;
@@ -45,18 +55,22 @@
         align-items: center;
         justify-content: center;
         gap: 24px;
-        background: #132448;
+        background: #0e3610;
       }
       .boot-splash img {
-        width: 96px;
-        height: 96px;
+        width: 160px;
+        height: auto;
+        padding: 14px;
+        border-radius: 14px;
+        background: #fdf6e3;
+        box-shadow: 0 0 0 2px #0e3610, 0 0 0 4px #c4a55d;
       }
       .boot-splash-spinner {
         width: 28px;
         height: 28px;
         border-radius: 9999px;
-        border: 3px solid rgba(255, 255, 255, 0.25);
-        border-top-color: #fff;
+        border: 3px solid rgba(224, 203, 149, 0.3);
+        border-top-color: #e0cb95;
         animation: boot-spin 0.8s linear infinite;
       }
       /* Christmas Classic pages (pre-applied by the inline script below). */
@@ -87,7 +101,7 @@
     </script>
     <div id="root">
       <div class="boot-splash" aria-hidden="true">
-        <img src="/images/pigandpin-logo.svg" alt="" />
+        <img src="/images/pigandpin-logo.webp" alt="" />
         <div class="boot-splash-spinner"></div>
       </div>
     </div>

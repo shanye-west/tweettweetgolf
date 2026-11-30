@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ChevronRight, ClipboardPen, Flag, LogIn, Medal, Target, Trophy } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
@@ -29,32 +29,61 @@ function dateRange(event: Event) {
     : fmt(start, { month: "short", day: "numeric" }) + " – " + fmt(end, { month: "short", day: "numeric", year: "numeric" });
 }
 
+/** Gold-ruled line of small caps, like "— DECEMBER 20–21, 2026 —" on the invite. */
+function GoldRule({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3 text-[var(--brand-gold-light)]">
+      <span className="h-px flex-1 bg-[var(--brand-gold)]/70" />
+      <span className="font-display text-xs font-semibold tracking-[0.18em]">{children}</span>
+      <span className="h-px flex-1 bg-[var(--brand-gold)]/70" />
+    </div>
+  );
+}
+
+/** Forest-green panel with a gilt inner frame — the invite's card stock. */
+function Frame({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative overflow-hidden rounded-2xl bg-[radial-gradient(ellipse_at_top,var(--brand-primary-2),var(--brand-primary)_55%,var(--brand-deep))] p-5 text-[var(--brand-cream)] shadow-lg">
+      <div className="pointer-events-none absolute inset-1.5 rounded-xl border border-[var(--brand-gold)]/70" />
+      <div className="relative">{children}</div>
+    </div>
+  );
+}
+
 function Hero({ event }: { event: Event }) {
   const status = eventStatus(event);
   const day = currentDay(event);
   const schedule = event.days[day];
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[var(--brand-primary)] to-[var(--brand-primary-2)] p-5 text-white shadow-lg">
-      <div className="pointer-events-none absolute -right-6 -top-6 h-32 w-32 rounded-full bg-white/5" />
-      <div className="flex items-center gap-2">
+    <Frame>
+      <div className="text-center">
+        {status === "Upcoming" && (
+          <img
+            src="/images/pigandpin-logo.webp"
+            alt="The Pig & Pin Temecula Invitational"
+            className="mx-auto mb-4 w-40 rounded-lg bg-[#fdf6e3] p-2.5 shadow-[0_0_0_2px_var(--brand-gold)]"
+          />
+        )}
         <span
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-[0.18em]",
-            status === "Live" ? "bg-[var(--brand-secondary)]" : "bg-white/15",
+            "inline-flex items-center gap-1.5 rounded-sm px-3 py-0.5 font-display text-[0.7rem] font-bold tracking-[0.2em] shadow",
+            status === "Final" ? "bg-[var(--brand-gold)] text-[var(--brand-deep)]" : "bg-[var(--brand-secondary)] text-[var(--brand-cream)]",
           )}
         >
-          {status === "Live" && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />}
-          {status}
+          {status === "Live" && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--brand-cream)]" />}
+          {status.toUpperCase()}
         </span>
-        <span className="text-xs text-white/70">{dateRange(event)}</span>
+        <h1 className="mt-2 font-display text-2xl font-bold leading-tight text-[var(--brand-cream)]">{event.name}</h1>
+        <div className="mt-2">
+          <GoldRule>{dateRange(event).toUpperCase()}</GoldRule>
+        </div>
+        <p className="mt-2 text-sm text-[var(--brand-cream)]/80">
+          {schedule
+            ? "Day " + day + " · " + schedule.course.name + " · " + schedule.course.tees
+            : event.roster.length + " players · Two days of two-man best ball"}
+        </p>
       </div>
-      <h1 className="mt-2 font-serif text-2xl font-bold leading-tight">{event.name}</h1>
-      <p className="mt-1 text-sm text-white/75">
-        {schedule
-          ? "Day " + day + " · " + schedule.course.name + " · " + schedule.course.tees
-          : event.roster.length + " players · Two-day best ball"}
-      </p>
-    </div>
+    </Frame>
   );
 }
 
@@ -339,11 +368,18 @@ export default function Leaderboard() {
   if (!event)
     return (
       <div className="px-4 py-6">
-        <div className="rounded-2xl bg-[var(--brand-primary)] p-8 text-center text-white">
-          <img src="/images/pigandpin-logo.svg" alt="" className="mx-auto h-16 w-16" />
-          <h1 className="mt-3 font-serif text-3xl font-bold leading-tight">Pig &amp; Pin Golf Invitational</h1>
-          <p className="mt-2 text-sm text-white/75">Two days of two-man best ball</p>
-        </div>
+        <Frame>
+          <div className="py-2 text-center">
+            <img
+              src="/images/pigandpin-logo.webp"
+              alt="The Pig & Pin Temecula Invitational"
+              className="mx-auto w-48 rounded-lg bg-[#fdf6e3] p-3 shadow-[0_0_0_2px_var(--brand-gold)]"
+            />
+            <div className="mt-4">
+              <GoldRule>TWO DAYS ON THE COURSE</GoldRule>
+            </div>
+          </div>
+        </Frame>
         <p className="mt-4 text-center text-sm text-muted-foreground">
           {error || (eventId ? "That event isn’t available." : "The field hasn’t been posted yet.")}
         </p>

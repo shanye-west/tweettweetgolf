@@ -58,7 +58,9 @@ export default defineConfig({
         // service worker at scope "/" serves both offline caching and push.
         importScripts: ['firebase-messaging-sw.js'],
         // The handler is part of the service worker itself.
-        globIgnores: ['**/firebase-messaging-sw.js'],
+        // og-image is only fetched by link-preview crawlers; .woff is a fallback
+        // no service-worker-capable browser needs (they all take .woff2).
+        globIgnores: ['**/firebase-messaging-sw.js', '**/og-image.png', '**/*.woff'],
         // Set explicitly (rather than relying on the plugin default, which
         // varies by version) so bundled player headshots (.webp) are precached
         // and render offline alongside the app shell.
@@ -88,18 +90,18 @@ export default defineConfig({
         ],
       },
       manifest: {
-        name: 'Pig & Pin Golf Invitational',
+        name: 'The Pig & Pin Temecula Invitational',
         short_name: 'Pig & Pin',
-        description: 'Live scoring for the Pig & Pin Golf Invitational',
+        description: 'Live scoring for the Pig & Pin Temecula Invitational',
         id: '/',
         lang: 'en',
         categories: ['sports'],
-        theme_color: '#132448', // brand navy — matches the header
-        // Header navy, not the page grey: in the installed iPhone app this is
+        theme_color: '#0e3610', // forest green — matches the header
+        // Header green, not the page cream: in the installed iPhone app this is
         // (we believe) the colour iOS shows in the gap when the page bounces
         // past the top — it was the light grey band above the header. iOS reads
         // the manifest at install, so existing installs keep the old colour.
-        background_color: '#132448',
+        background_color: '#0e3610',
         display: 'standalone', // Hides browser UI
         orientation: 'portrait', // mobile-only scoring app; scorecard scrolls horizontally in portrait
         scope: '/',

@@ -147,7 +147,7 @@ function PlayerPage({ event, id }: { event: Event; id: string }) {
       ) : (
         <>
           <div className="mt-2 flex items-center gap-2">
-            <h1 className="font-serif text-2xl font-bold text-foreground">{entrant.name}</h1>
+            <h1 className="font-display text-2xl font-bold text-[var(--brand-primary)]">{entrant.name}</h1>
             <TierBadge tier={tierOf(event, id)} />
           </div>
           <p className="mt-0.5 text-sm text-muted-foreground">
@@ -195,7 +195,7 @@ export default function Field() {
 
   return (
     <div className="px-4 py-5">
-      <h1 className="px-1 font-serif text-2xl font-bold text-foreground">Field</h1>
+      <h1 className="px-1 font-display text-2xl font-bold text-[var(--brand-primary)]">Field</h1>
       <p className="px-1 text-sm text-muted-foreground">
         {event.roster.length} players{!event.frozen && " · Tiers set when the field is final"}
       </p>

@@ -30,7 +30,7 @@ export function Segmented<T extends string>({
             "flex-1 rounded-lg font-semibold transition-colors",
             size === "sm" ? "py-1.5 text-xs" : "py-2 text-sm",
             value === o.value
-              ? "bg-card text-foreground shadow-sm"
+              ? "bg-[var(--brand-primary)] text-[var(--brand-cream)] shadow-sm"
               : "text-muted-foreground",
           )}
         >
@@ -44,7 +44,7 @@ export function Segmented<T extends string>({
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-2 mt-6 flex items-baseline justify-between px-1">
-      <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
+      <h2 className="font-display text-sm font-bold tracking-[0.12em] text-[var(--brand-secondary)]">
         {children}
       </h2>
       {aside}
