@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronRight, ClipboardPen, Flag, LogIn, Medal, Target, Trophy } from "lucide-react";
+import { ChevronRight, ClipboardPen, Flag, LogIn, Medal, Target, Trophy, User, Users } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { cn } from "../lib/utils";
 import {
@@ -17,7 +17,7 @@ import {
   type Event,
   type HoleCard,
 } from "./data";
-import { Empty, PageLoading, Panel, SectionTitle, Segmented } from "./ui";
+import { PageLoading, Panel, SectionTitle } from "./ui";
 import { currentDay, eventBase, eventStatus, formatToPar, positions, toParClass, useCurrentEvent } from "./helpers";
 
 function dateRange(event: Event) {
@@ -152,6 +152,140 @@ function Winners({ event }: { event: Event }) {
 
 type Mode = "indiv" | "team" | "pins";
 
+/** Each competition has its own colour so the boards never read as the same table. */
+const COMPETITIONS: Record<
+  Mode,
+  { label: string; caption: string; Icon: typeof Trophy; band: string; accent: string; text: string }
+> = {
+  indiv: {
+    label: "Individual",
+    caption: "36 holes",
+    Icon: User,
+    band: "bg-[var(--brand-primary)]",
+    accent: "var(--brand-primary)",
+    text: "text-[var(--brand-cream)]",
+  },
+  team: {
+    label: "2-Man",
+    caption: "Best ball · daily",
+    Icon: Users,
+    band: "bg-[var(--brand-secondary)]",
+    accent: "var(--brand-secondary)",
+    text: "text-[var(--brand-cream)]",
+  },
+  pins: {
+    label: "Pins",
+    caption: "Every par 3",
+    Icon: Target,
+    band: "bg-[var(--brand-gold)]",
+    accent: "var(--brand-gold-dark)",
+    text: "text-[var(--brand-deep)]",
+  },
+};
+
+function CompetitionPicker({ value, onChange }: { value: Mode; onChange: (m: Mode) => void }) {
+  return (
+    <div role="tablist" aria-label="Competition" className="grid grid-cols-3 gap-2">
+      {(Object.keys(COMPETITIONS) as Mode[]).map((m) => {
+        const c = COMPETITIONS[m];
+        const on = value === m;
+        return (
+          <button
+            key={m}
+            role="tab"
+            aria-selected={on}
+            onClick={() => onChange(m)}
+            className={cn(
+              "flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-3 text-center transition-colors",
+              on ? cn(c.band, c.text, "border-transparent shadow-md") : "border-border bg-card text-foreground",
+            )}
+          >
+            <c.Icon className="h-5 w-5" style={on ? undefined : { color: c.accent }} />
+            <span className="font-display text-sm font-bold leading-none">{c.label}</span>
+            <span className={cn("text-[0.65rem] leading-tight", on ? "opacity-80" : "text-muted-foreground")}>
+              {c.caption}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Pill toggle that sits inside a coloured board header. */
+function BandToggle<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  return (
+    <div role="tablist" aria-label={label} className="flex rounded-full bg-black/20 p-0.5">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          role="tab"
+          aria-selected={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={cn(
+            "flex-1 rounded-full px-3 py-1 text-xs font-bold transition-colors",
+            value === o.value ? "bg-[var(--brand-cream)] text-[var(--brand-deep)] shadow-sm" : "opacity-85",
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function BoardHeader({ mode, title, blurb, children }: { mode: Mode; title: string; blurb: string; children: ReactNode }) {
+  const c = COMPETITIONS[mode];
+  return (
+    <div className={cn(c.band, c.text, "px-4 pb-3 pt-3.5")}>
+      <div className="flex items-start gap-3">
+        <c.Icon className="mt-0.5 h-5 w-5 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <h3 className="font-display text-base font-bold leading-tight tracking-wide">{title}</h3>
+          <p className="mt-0.5 text-xs opacity-80">{blurb}</p>
+        </div>
+      </div>
+      <div className="mt-3">{children}</div>
+    </div>
+  );
+}
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+function Badge({ name, color, className }: { name: string; color: string; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[0.65rem] font-bold text-[var(--brand-cream)] ring-2 ring-[var(--card-bg)]",
+        className,
+      )}
+      style={{ backgroundColor: color }}
+      aria-hidden
+    >
+      {initials(name)}
+    </span>
+  );
+}
+
+const COLS = "grid grid-cols-[2.25rem_1fr_3.25rem_2.5rem] items-center gap-x-1";
+
 function Standings({ event, cards }: { event: Event; cards: HoleCard[] }) {
   const { player } = useAuth();
   const scheduled = days.filter((d) => event.days[d]);
@@ -166,115 +300,166 @@ function Standings({ event, cards }: { event: Event; cards: HoleCard[] }) {
   const finalThru = team ? holesFor([day]) : holesFor(days);
   const pos = positions(rows.map((r) => (r.thru ? r.total - r.par : null)));
   const anyScores = rows.some((r) => r.thru);
+  const accent = COMPETITIONS[mode].accent;
+  const course = event.days[day]?.course.name;
+  const dayToggle = (
+    <BandToggle<Day>
+      label="Day"
+      value={day}
+      onChange={setDay}
+      options={days.map((d) => ({ value: d, label: "Day " + d }))}
+    />
+  );
 
   return (
     <>
-      <SectionTitle>Leaderboard</SectionTitle>
-      <div className="space-y-2">
-        <Segmented<Mode>
-          label="Leaderboard"
-          value={mode}
-          onChange={setMode}
-          options={[
-            { value: "indiv", label: "Individual" },
-            { value: "team", label: "Pairs" },
-            { value: "pins", label: "Pins" },
-          ]}
-        />
-        {mode === "indiv" ? (
-          <Segmented
-            size="sm"
-            label="Scoring"
-            value={scoring}
-            onChange={setScoring}
-            options={[
-              { value: "net", label: "Net · 36 holes" },
-              { value: "gross", label: "Gross · 36 holes" },
-            ]}
-          />
-        ) : (
-          <Segmented<Day>
-            size="sm"
-            label="Day"
-            value={day}
-            onChange={setDay}
-            options={days.map((d) => ({ value: d, label: "Day " + d + (team ? " · net best ball" : "") }))}
-          />
-        )}
-      </div>
+      <SectionTitle>Leaderboards</SectionTitle>
+      <CompetitionPicker value={mode} onChange={setMode} />
 
-      {mode === "pins" ? (
-        <Pins event={event} cards={cards} day={day} />
-      ) : !scheduled.length || (team && !event.days[day]) ? (
-        <div className="mt-3">
-          <Empty title="No scores yet" icon={<Flag className="h-6 w-6" />}>
-            Standings go live once groups are out on the course.
-          </Empty>
-        </div>
-      ) : (
-        <Panel className="mt-3">
-          <div className="grid grid-cols-[2.5rem_1fr_3.5rem_2.75rem] items-center border-b border-border/70 px-3 py-2 text-[0.65rem] font-bold uppercase tracking-wider text-muted-foreground">
-            <span>Pos</span>
-            <span>{team ? "Pair" : "Player"}</span>
-            <span className="text-right">To par</span>
-            <span className="text-right">Thru</span>
+      <Panel className="mt-3">
+        {mode === "indiv" ? (
+          <BoardHeader
+            mode="indiv"
+            title={"Individual · " + (scoring === "net" ? "Low Net" : "Low Gross")}
+            blurb={
+              scoring === "net"
+                ? "Each player’s own net score over both days, 36 holes."
+                : "Each player’s own gross score over both days, 36 holes."
+            }
+          >
+            <BandToggle
+              label="Scoring"
+              value={scoring}
+              onChange={setScoring}
+              options={[
+                { value: "net", label: "Net" },
+                { value: "gross", label: "Gross" },
+              ]}
+            />
+          </BoardHeader>
+        ) : mode === "team" ? (
+          <BoardHeader
+            mode="team"
+            title={"2-Man Best Ball · Day " + day}
+            blurb={"Partners’ better net score on each hole" + (course ? " · " + course : "") + "."}
+          >
+            {dayToggle}
+          </BoardHeader>
+        ) : (
+          <BoardHeader
+            mode="pins"
+            title={"Closest to the Pin · Day " + day}
+            blurb={"Leader on each par 3" + (course ? " at " + course : "") + "."}
+          >
+            {dayToggle}
+          </BoardHeader>
+        )}
+
+        {mode === "pins" ? (
+          <Pins event={event} cards={cards} day={day} />
+        ) : !scheduled.length || (team && !event.days[day]) ? (
+          <div className="px-6 py-10 text-center">
+            <Flag className="mx-auto h-6 w-6 text-muted-foreground" />
+            <div className="mt-2 font-semibold text-foreground">No scores yet</div>
+            <div className="mt-1 text-sm text-muted-foreground">Standings go live once groups are out on the course.</div>
           </div>
-          <ol>
-            {rows.map((r, i) => {
-              const diff = r.total - r.par;
-              const mine = team ? r.id === myPair : r.id === player?.id;
-              const content = (
-                <>
-                  <span className="text-sm font-semibold text-muted-foreground">{pos[i] || "—"}</span>
-                  <span className="min-w-0">
-                    <span className="block truncate font-semibold text-foreground">
-                      {team ? pairName(event, r.id) : playerName(event, r.id)}
+        ) : (
+          <>
+            <div className={cn(COLS, "border-b border-border/70 px-3 py-2 text-[0.65rem] font-bold uppercase tracking-wider text-muted-foreground")}>
+              <span>Pos</span>
+              <span>{team ? "Team" : "Player"}</span>
+              <span className="text-right">To par</span>
+              <span className="text-right">Thru</span>
+            </div>
+            <ol>
+              {rows.map((r, i) => {
+                const diff = r.total - r.par;
+                const mine = team ? r.id === myPair : r.id === player?.id;
+                const pair = team ? event.pairs.find((p) => p.a === r.id) : undefined;
+                const members = pair ? [pair.a, pair.b] : [r.id];
+                const entrant = event.roster.find((p) => p.id === r.id);
+                const content = (
+                  <>
+                    <span
+                      className={cn(
+                        "text-sm font-bold tabular-nums",
+                        pos[i] && Number(pos[i].replace("T", "")) <= 3 ? "" : "text-muted-foreground",
+                      )}
+                      style={pos[i] && Number(pos[i].replace("T", "")) <= 3 ? { color: accent } : undefined}
+                    >
+                      {pos[i] || "—"}
                     </span>
-                    {r.thru > 0 && (
-                      <span className="text-xs text-muted-foreground">
-                        {r.total} {team ? "net" : scoring}
-                        {r.provisional && " · partner missing"}
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      {team ? (
+                        <span className="flex shrink-0 -space-x-2.5">
+                          {members.map((id) => (
+                            <Badge key={id} name={playerName(event, id)} color={accent} />
+                          ))}
+                        </span>
+                      ) : (
+                        <Badge name={playerName(event, r.id)} color={accent} />
+                      )}
+                      <span className="min-w-0">
+                        {team ? (
+                          members.map((id) => (
+                            <span key={id} className="block truncate text-sm font-semibold leading-tight text-foreground">
+                              {playerName(event, id)}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="block truncate font-semibold text-foreground">{playerName(event, r.id)}</span>
+                        )}
+                        <span className="block text-xs text-muted-foreground">
+                          {team
+                            ? r.thru > 0
+                              ? r.total + " net" + (r.provisional ? " · partner missing" : "")
+                              : "Not started"
+                            : "Index " + (entrant?.index ?? "—") + (r.thru > 0 ? " · " + r.total + " " + scoring : "")}
+                        </span>
                       </span>
+                    </span>
+                    <span className={cn("text-right text-lg font-bold tabular-nums", r.thru ? toParClass(diff) : "text-muted-foreground")}>
+                      {r.thru ? formatToPar(diff) : "—"}
+                    </span>
+                    <span className="text-right text-sm tabular-nums text-muted-foreground">
+                      {r.thru ? (r.thru >= finalThru ? "F" : r.thru) : ""}
+                      {r.provisional && "*"}
+                    </span>
+                  </>
+                );
+                const cls = cn(
+                  COLS,
+                  "border-b border-border/50 px-3 last:border-0",
+                  team ? "py-3" : "py-2.5",
+                  mine && "bg-amber-50",
+                );
+                const style = mine ? { boxShadow: "inset 4px 0 0 " + accent } : undefined;
+                return (
+                  <li key={r.id}>
+                    {team ? (
+                      <div className={cls} style={style}>
+                        {content}
+                      </div>
+                    ) : (
+                      <Link to={"/event/" + event.id + "/player/" + r.id} className={cls} style={style}>
+                        {content}
+                      </Link>
                     )}
-                  </span>
-                  <span className={cn("text-right text-lg font-bold tabular-nums", r.thru ? toParClass(diff) : "text-muted-foreground")}>
-                    {r.thru ? formatToPar(diff) : "—"}
-                  </span>
-                  <span className="text-right text-sm tabular-nums text-muted-foreground">
-                    {r.thru ? (r.thru >= finalThru ? "F" : r.thru) : ""}
-                    {r.provisional && "*"}
-                  </span>
-                </>
-              );
-              const cls = cn(
-                "grid grid-cols-[2.5rem_1fr_3.5rem_2.75rem] items-center border-b border-border/50 px-3 py-2.5 last:border-0",
-                mine && "bg-amber-50 shadow-[inset_3px_0_0_var(--brand-secondary)]",
-              );
-              return (
-                <li key={r.id}>
-                  {team ? (
-                    <div className={cls}>{content}</div>
-                  ) : (
-                    <Link to={"/event/" + event.id + "/player/" + r.id} className={cls}>
-                      {content}
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-          {!anyScores && (
-            <p className="border-t border-border/70 px-4 py-3 text-center text-xs text-muted-foreground">
-              No holes posted yet.
-            </p>
-          )}
-          {rows.some((r) => r.provisional) && (
-            <p className="border-t border-border/70 px-4 py-2 text-xs text-muted-foreground">
-              * Some holes count only one partner’s score so far.
-            </p>
-          )}
-        </Panel>
-      )}
+                  </li>
+                );
+              })}
+            </ol>
+            {!anyScores && (
+              <p className="border-t border-border/70 px-4 py-3 text-center text-xs text-muted-foreground">No holes posted yet.</p>
+            )}
+            {rows.some((r) => r.provisional) && (
+              <p className="border-t border-border/70 px-4 py-2 text-xs text-muted-foreground">
+                * Some holes count only one partner’s score so far.
+              </p>
+            )}
+          </>
+        )}
+      </Panel>
     </>
   );
 }
@@ -284,23 +469,23 @@ function Pins({ event, cards, day }: { event: Event; cards: HoleCard[]; day: Day
   const holes = schedule?.course.holes.filter((h) => h.par === 3).sort((a, b) => a.number - b.number) ?? [];
   if (!schedule || !holes.length)
     return (
-      <div className="mt-3">
-        <Empty title="No par 3s yet" icon={<Target className="h-6 w-6" />}>
-          Closest-to-the-pin holes appear once Day {day}’s course is set.
-        </Empty>
+      <div className="px-6 py-10 text-center">
+        <Target className="mx-auto h-6 w-6 text-muted-foreground" />
+        <div className="mt-2 font-semibold text-foreground">No par 3s yet</div>
+        <div className="mt-1 text-sm text-muted-foreground">They appear once Day {day}’s course is set.</div>
       </div>
     );
   return (
-    <div className="mt-3 space-y-2">
+    <ol className="divide-y divide-border/60">
       {holes.map((h) => {
         const entries = pinEntries(cards, day, h.number);
         const leaders = entries.filter((e) => e[1] === entries[0]?.[1]);
         const chasers = entries.slice(leaders.length, leaders.length + 3);
         return (
-          <Panel key={h.number} className="flex items-center gap-4 p-4">
-            <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-muted">
-              <span className="text-[0.6rem] font-bold uppercase text-muted-foreground">Hole</span>
-              <span className="text-lg font-bold leading-none text-foreground">{h.number}</span>
+          <li key={h.number} className="flex items-center gap-4 px-4 py-3">
+            <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl border-2 border-[var(--brand-gold)] bg-[var(--brand-cream)]">
+              <span className="text-[0.55rem] font-bold uppercase text-[var(--brand-gold-dark)]">Hole</span>
+              <span className="text-base font-bold leading-none text-foreground">{h.number}</span>
             </div>
             <div className="min-w-0 flex-1">
               {leaders.length ? (
@@ -321,10 +506,10 @@ function Pins({ event, cards, day }: { event: Event; cards: HoleCard[]; day: Day
                 <span className="text-sm text-muted-foreground">No one on the green yet</span>
               )}
             </div>
-          </Panel>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }
 
