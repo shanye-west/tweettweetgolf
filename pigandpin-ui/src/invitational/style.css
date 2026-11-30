@@ -1,50 +1,37 @@
-.inv-header {
-  background: #132448;
-  color: white;
-  padding: env(safe-area-inset-top) 1rem 0;
+.inv-icon-btn {
+  display: inline-flex;
+  height: 2.5rem;
+  width: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: rgba(255, 255, 255, 0.85);
 }
-.inv-header > div,
-.inv-main,
-.inv-footer {
-  max-width: 48rem;
-  margin: auto;
+.inv-icon-btn:active {
+  background: rgba(255, 255, 255, 0.15);
 }
-.inv-header > div,
-.inv-header a,
-.inv-header nav,
-.inv-footer,
+.inv-signin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  padding: 0.4rem 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+/* Legacy document styles, still used by the scorecard header and admin. */
+.inv {
+  padding: 1.2rem 1rem 0;
+}
 .inv-line,
 .inv-actions {
   display: flex;
   align-items: center;
   gap: 0.75rem;
 }
-.inv-header > div,
-.inv-footer,
 .inv-line {
   justify-content: space-between;
-}
-.inv-header > div {
-  min-height: 4rem;
-}
-.inv-header img {
-  width: 2.6rem;
-}
-.inv-header > div > a {
-  font:
-    bold 1.45rem Georgia,
-    serif;
-}
-.inv-main {
-  width: 100%;
-  min-width: 0;
-  padding: 1.2rem 1rem 2rem;
-  min-height: 70vh;
-}
-.inv-footer {
-  border-top: 1px solid #d8dde3;
-  padding: 1rem;
-  color: #3e5165;
 }
 .inv h1,
 .inv h2,

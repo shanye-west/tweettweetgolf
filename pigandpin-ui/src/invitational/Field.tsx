@@ -1,339 +1,230 @@
-import { useState } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { ChevronLeft, ChevronRight, Users } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
-import {
-  awardTitle,
-  days,
-  distance,
-  groupPlayers,
-  pairName,
-  pinEntries,
-  playerName,
-  standings,
-  titles,
-  useCards,
-  useEvents,
-  type Event,
-  type HoleCard,
-} from "./data";
+import { cn } from "../lib/utils";
+import { days, playerName, strokes, useCards, type Day, type Event, type HoleCard } from "./data";
+import { Empty, PageLoading, Panel, SectionTitle } from "./ui";
+import { formatToPar, toParClass, useCurrentEvent } from "./helpers";
 
-function Boards({ event, cards }: { event: Event; cards: HoleCard[] }) {
-  const [tab, setTab] = useState("net");
-  const rows = standings(event, cards, tab);
+function tierOf(event: Event, id: string) {
+  if (!event.frozen) return null;
+  const i = event.roster.findIndex((p) => p.id === id);
+  return i < event.roster.length / 2 ? "A" : "B";
+}
+
+function partnerOf(event: Event, id: string) {
+  const pair = event.pairs.find((p) => p.a === id || p.b === id);
+  return pair ? (pair.a === id ? pair.b : pair.a) : null;
+}
+
+function TierBadge({ tier }: { tier: "A" | "B" | null }) {
+  if (!tier) return null;
   return (
-    <section>
-      <h2>Live standings</h2>
-      <div className="inv-tabs">
-        {Object.entries({ ...titles, pins: "Closest to the pin" }).map(
-          ([id, label]) => (
-            <button
-              key={id}
-              aria-pressed={tab === id}
-              onClick={() => setTab(id)}
-            >
-              {label}
-            </button>
-          ),
-        )}
-      </div>
-      {tab === "pins" ? (
-        days.map((day) => (
-          <div key={day}>
-            <h3>Day {day}</h3>
-            {!event.days[day] && <p>Course pending.</p>}
-            {event.days[day]?.course.holes
-              .filter((h) => h.par === 3)
-              .map((h) => {
-                const entries = pinEntries(cards, day, h.number);
-                return (
-                  <div key={h.number} className="inv-line">
-                    <strong>Hole {h.number}</strong>
-                    <span>
-                      {entries.length
-                        ? entries
-                            .filter((x) => x[1] === entries[0][1])
-                            .map(
-                              ([id, n]) =>
-                                playerName(event, id) + " · " + distance(n),
-                            )
-                            .join(", ")
-                        : "Open"}
-                    </span>
-                  </div>
-                );
-              })}
-          </div>
-        ))
-      ) : (
-        <div className="inv-panel">
-          <table>
-            <thead>
-              <tr>
-                <th>{tab.startsWith("team") ? "Pair" : "Player"}</th>
-                <th>To par</th>
-                <th>Strokes</th>
-                <th>Thru</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id}>
-                  <td>
-                    {tab.startsWith("team") ? (
-                      pairName(event, r.id)
-                    ) : (
-                      <Link to={"/event/" + event.id + "/player/" + r.id}>
-                        {playerName(event, r.id)}
-                      </Link>
-                    )}
-                  </td>
-                  <td>
-                    {r.thru
-                      ? r.total - r.par === 0
-                        ? "E"
-                        : (r.total > r.par ? "+" : "") + (r.total - r.par)
-                      : "—"}
-                  </td>
-                  <td>{r.thru ? r.total : "—"}</td>
-                  <td>
-                    {r.thru}
-                    {r.provisional ? "*" : ""}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {rows.some((r) => r.provisional) && (
-            <small>* One or more holes have only one partner’s score.</small>
-          )}
-        </div>
+    <span
+      className={cn(
+        "rounded-md px-1.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider",
+        tier === "A" ? "bg-[var(--brand-primary)] text-white" : "bg-muted text-muted-foreground",
       )}
-    </section>
+    >
+      Tier {tier}
+    </span>
   );
 }
-export default function Field() {
-  const { eventId, playerId } = useParams();
-  const { events, loading, error } = useEvents();
-  const event = eventId ? events.find((e) => e.id === eventId) : events[0];
-  const { cards, error: cardError } = useCards(event?.id);
-  const { player } = useAuth();
-  const go = useNavigate();
-  if (!event)
-    return (
-      <article className="inv">
-        <div className="inv-intro">
-          <img src="/images/pigandpin-logo.svg" alt="" />
-          <h1>
-            Pig &amp; Pin
-            <br />
-            Golf Invitational
-          </h1>
-          <p>Two days of two-man best ball</p>
-        </div>
-        <h2>Tournament field</h2>
-        <p>
-          {error ||
-            (loading
-              ? "Loading the field…"
-              : eventId
-                ? "Event unavailable."
-                : "The tournament roster hasn’t been posted yet.")}
-        </p>
-        {player?.isAdmin && <Link to="/admin">Set up an Invitational</Link>}
-        {!eventId && !loading && !error && (
-          <>
-            <h2>Prizes</h2>
-            <div className="inv-panel">
-              <div className="inv-line">
-                <strong>Individual</strong>
-                <span>36-hole low gross and low net</span>
-              </div>
-              <div className="inv-line">
-                <strong>Pairs</strong>
-                <span>Best team net each day</span>
-              </div>
-              <div className="inv-line">
-                <strong>Par 3s</strong>
-                <span>Closest to the pin</span>
-              </div>
-            </div>
-          </>
-        )}
-      </article>
-    );
-  if (playerId) {
-    const entrant = event.roster.find((p) => p.id === playerId);
-    return (
-      <article className="inv">
-        <Link to={"/event/" + event.id}>Back to field</Link>
-        <h1>{entrant?.name ?? "Player unavailable"}</h1>
-        {entrant && (
-          <>
-            <p>Handicap index {entrant.index}</p>
-            {days.map((day) => (
-              <section key={day}>
-                <h2>Day {day}</h2>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Hole</th>
-                      <th>Par</th>
-                      <th>Gross</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {event.days[day]?.course.holes.map((h) => (
-                      <tr key={h.number}>
-                        <td>{h.number}</td>
-                        <td>{h.par}</td>
-                        <td>
-                          {cards.find(
-                            (c) =>
-                              c.day === day &&
-                              c.hole === h.number &&
-                              c.players.includes(playerId),
-                          )?.gross[playerId] ?? "—"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </section>
-            ))}
-          </>
-        )}
-      </article>
-    );
-  }
-  const link = (day: string, g: number) =>
-    "/event/" + event.id + "/card/" + day + "/" + g;
-  const myGroups = days.flatMap((day) =>
-    (event.days[day]?.groups ?? []).flatMap((g, i) =>
-      player && groupPlayers(g, event.pairs).includes(player.id)
-        ? [{ day, i }]
-        : [],
-    ),
-  );
-  const awards = Object.entries(event.awards).filter(([, ids]) => ids.length);
+
+/** Golf-style mark around a score: circles under par, squares over. */
+function ScoreMark({ gross, par }: { gross: number | null; par: number }) {
+  if (gross === null) return <span className="text-muted-foreground/50">·</span>;
+  const d = gross - par;
   return (
-    <article className="inv">
-      {events.length > 1 && (
-        <label>
-          Invitational
-          <select
-            value={event.id}
-            onChange={(e) => go("/event/" + e.target.value)}
-          >
-            {events.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.name}
-              </option>
-            ))}
-          </select>
-        </label>
+    <span
+      className={cn(
+        "inline-flex h-6 w-6 items-center justify-center text-sm font-semibold tabular-nums",
+        d <= -2 && "rounded-full bg-red-600 text-white",
+        d === -1 && "rounded-full border-2 border-red-600 text-red-700",
+        d === 1 && "rounded-sm border border-slate-400",
+        d >= 2 && "rounded-sm border-2 border-slate-600",
       )}
-      <h1>{event.name}</h1>
-      <p>
-        {new Date(event.start).toLocaleDateString(undefined, {
-          dateStyle: "long",
-        })}{" "}
-        · {event.roster.length} players · Two-day best ball
-      </p>
-      {cardError && <p role="alert">{cardError}</p>}
-      {awards.length > 0 && (
-        <section className="inv-panel">
-          <h2>Official winners</h2>
-          {awards.map(([key, ids]) => (
-            <div className="inv-line" key={key}>
-              <strong>{awardTitle(key)}</strong>
-              {ids
-                .map((id) =>
-                  key.startsWith("team")
-                    ? pairName(event, id)
-                    : playerName(event, id),
-                )
-                .join(", ")}
+    >
+      {gross}
+    </span>
+  );
+}
+
+function DayCard({ event, cards, id, day }: { event: Event; cards: HoleCard[]; id: string; day: Day }) {
+  const schedule = event.days[day];
+  const entrant = event.roster.find((p) => p.id === id)!;
+  if (!schedule)
+    return (
+      <Panel className="p-4 text-sm text-muted-foreground">
+        <span className="font-semibold text-foreground">Day {day}</span> · Course pending
+      </Panel>
+    );
+  const holes = [...schedule.course.holes].sort((a, b) => a.number - b.number);
+  const rows = holes.map((h) => {
+    const gross = cards.find((c) => c.day === day && c.hole === h.number && c.players.includes(id))?.gross[id] ?? null;
+    const shots = strokes(entrant.index, schedule.course, h.hcpIndex);
+    return { ...h, gross, shots, net: gross === null ? null : gross - shots };
+  });
+  const played = rows.filter((r) => r.gross !== null);
+  const gross = played.reduce((n, r) => n + r.gross!, 0);
+  const net = played.reduce((n, r) => n + r.net!, 0);
+  const par = played.reduce((n, r) => n + r.par, 0);
+  const nines = [rows.slice(0, 9), rows.slice(9)].filter((n) => n.length);
+
+  return (
+    <Panel>
+      <div className="flex items-start justify-between gap-3 border-b border-border/70 px-4 py-3">
+        <div className="min-w-0">
+          <div className="font-semibold text-foreground">Day {day}</div>
+          <div className="truncate text-xs text-muted-foreground">
+            {schedule.course.name} · {schedule.course.tees}
+          </div>
+        </div>
+        {played.length > 0 ? (
+          <div className="flex gap-4 text-right">
+            <div>
+              <div className="text-[0.6rem] font-bold uppercase tracking-wider text-muted-foreground">Gross</div>
+              <div className={cn("font-bold tabular-nums", toParClass(gross - par))}>
+                {gross} <span className="text-xs font-semibold">({formatToPar(gross - par)})</span>
+              </div>
+            </div>
+            <div>
+              <div className="text-[0.6rem] font-bold uppercase tracking-wider text-muted-foreground">Net</div>
+              <div className={cn("font-bold tabular-nums", toParClass(net - par))}>
+                {net} <span className="text-xs font-semibold">({formatToPar(net - par)})</span>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <span className="text-xs text-muted-foreground">Not started</span>
+        )}
+      </div>
+      {played.length > 0 && (
+        <div className="space-y-2 px-2 py-3">
+          {nines.map((nine, n) => (
+            <div key={n} className="grid grid-cols-[2.25rem_repeat(9,1fr)_2.25rem] items-center text-center text-xs">
+              <span className="text-left text-[0.6rem] font-bold uppercase text-muted-foreground">{n ? "In" : "Out"}</span>
+              {nine.map((h) => (
+                <span key={h.number} className="text-[0.6rem] text-muted-foreground">
+                  {h.number}
+                  {h.shots > 0 && <span className="text-[var(--brand-secondary)]">{"•".repeat(h.shots)}</span>}
+                </span>
+              ))}
+              <span />
+              <span />
+              {nine.map((h) => (
+                <span key={h.number} className="py-0.5">
+                  <ScoreMark gross={h.gross} par={h.par} />
+                </span>
+              ))}
+              <span className="text-sm font-bold tabular-nums text-foreground">
+                {nine.some((h) => h.gross !== null) ? nine.reduce((s, h) => s + (h.gross ?? 0), 0) : ""}
+              </span>
             </div>
           ))}
-        </section>
-      )}
-      {myGroups.length > 0 && (
-        <div className="inv-actions">
-          {myGroups.map(({ day, i }) => (
-            <Link className="inv-link primary" key={day} to={link(day, i)}>
-              My Day {day} card
-            </Link>
-          ))}
+          <p className="px-1 text-[0.65rem] text-muted-foreground">
+            <span className="text-[var(--brand-secondary)]">•</span> handicap stroke received
+          </p>
         </div>
       )}
-      {Object.keys(event.days).length > 0 && (
-        <Boards event={event} cards={cards} />
-      )}
-      {event.pairs.length > 0 ? (
-        <>
-          <h2>Partners</h2>
-          <div className="inv-panel">
-            {event.pairs.map((p, i) => (
-              <div className="inv-line" key={p.a}>
-                <small>Pair {i + 1}</small>
-                {pairName(event, p.a)}
-              </div>
-            ))}
-          </div>
-          {days.map((day) => (
-            <section key={day}>
-              <h2>Day {day} foursomes</h2>
-              {!event.days[day] ? (
-                <p>Group assignments pending.</p>
-              ) : (
-                <>
-                  <p>
-                    {event.days[day].course.name} ·{" "}
-                    {event.days[day].course.tees}
-                  </p>
-                  {event.days[day].groups.map((g, i) => (
-                    <Link className="inv-line" key={i} to={link(day, i)}>
-                      <strong>
-                        Group {i + 1} {g.time}
-                      </strong>
-                      <span>
-                        {g.pairs.map((p) => pairName(event, p)).join(" · ")}
-                      </span>
-                    </Link>
-                  ))}
-                </>
-              )}
-            </section>
-          ))}
-        </>
+    </Panel>
+  );
+}
+
+function PlayerPage({ event, id }: { event: Event; id: string }) {
+  const { cards } = useCards(event.id);
+  const entrant = event.roster.find((p) => p.id === id);
+  const partner = partnerOf(event, id);
+  return (
+    <div className="px-4 py-5">
+      <Link to={"/event/" + event.id + "/field"} className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground">
+        <ChevronLeft className="h-4 w-4" /> Field
+      </Link>
+      {!entrant ? (
+        <div className="mt-3">
+          <Empty title="Player not in this field" />
+        </div>
       ) : (
         <>
-          <h2>Partner draw</h2>
-          <p>
-            {new Date(Date.parse(event.start) - 48 * 3600000).toLocaleString(
-              undefined,
-              { dateStyle: "medium", timeStyle: "short" },
-            )}{" "}
-            · Drawn offline
+          <div className="mt-2 flex items-center gap-2">
+            <h1 className="font-serif text-2xl font-bold text-foreground">{entrant.name}</h1>
+            <TierBadge tier={tierOf(event, id)} />
+          </div>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Index {entrant.index}
+            {partner && (
+              <>
+                {" · Partner "}
+                <Link to={"/event/" + event.id + "/player/" + partner} className="font-medium text-foreground underline underline-offset-2">
+                  {playerName(event, partner)}
+                </Link>
+              </>
+            )}
           </p>
+          <div className="mt-4 space-y-3">
+            {days.map((d) => (
+              <DayCard key={d} event={event} cards={cards} id={id} day={d} />
+            ))}
+          </div>
         </>
       )}
-      <details open={!event.pairs.length}>
-        <summary>Individual field</summary>
-        {event.roster.map((p, i) => (
-          <div className="inv-line" key={p.id}>
-            <Link to={"/event/" + event.id + "/player/" + p.id}>{p.name}</Link>
-            <span>
-              {event.frozen
-                ? i < event.roster.length / 2
-                  ? "Tier A · "
-                  : "Tier B · "
-                : ""}
-              Index {p.index}
-            </span>
-          </div>
-        ))}
-      </details>
-    </article>
+    </div>
+  );
+}
+
+export default function Field() {
+  const { playerId } = useParams();
+  const { event, loading } = useCurrentEvent();
+  const { player } = useAuth();
+  if (loading) return <PageLoading />;
+  if (!event)
+    return (
+      <div className="px-4 py-6">
+        <Empty title="The field hasn’t been posted yet" icon={<Users className="h-6 w-6" />} />
+      </div>
+    );
+  if (playerId) return <PlayerPage event={event} id={playerId} />;
+
+  const half = event.frozen ? event.roster.length / 2 : event.roster.length;
+  const sections = event.frozen
+    ? [
+        { title: "Tier A", list: event.roster.slice(0, half) },
+        { title: "Tier B", list: event.roster.slice(half) },
+      ]
+    : [{ title: "Entrants", list: event.roster }];
+
+  return (
+    <div className="px-4 py-5">
+      <h1 className="px-1 font-serif text-2xl font-bold text-foreground">Field</h1>
+      <p className="px-1 text-sm text-muted-foreground">
+        {event.roster.length} players{!event.frozen && " · Tiers set when the field is final"}
+      </p>
+      {sections.map(({ title, list }) => (
+        <div key={title}>
+          <SectionTitle aside={<span className="text-xs text-muted-foreground">Index</span>}>{title}</SectionTitle>
+          <Panel className="divide-y divide-border/60">
+            {list.map((p) => {
+              const partner = partnerOf(event, p.id);
+              return (
+                <Link
+                  key={p.id}
+                  to={"/event/" + event.id + "/player/" + p.id}
+                  className={cn("flex items-center gap-3 px-4 py-3", p.id === player?.id && "bg-amber-50")}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-semibold text-foreground">{p.name}</div>
+                    {partner && (
+                      <div className="truncate text-xs text-muted-foreground">with {playerName(event, partner)}</div>
+                    )}
+                  </div>
+                  <span className="tabular-nums text-sm font-semibold text-foreground">{p.index}</span>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                </Link>
+              );
+            })}
+          </Panel>
+        </div>
+      ))}
+    </div>
   );
 }

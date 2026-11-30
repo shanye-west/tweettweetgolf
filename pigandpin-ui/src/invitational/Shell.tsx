@@ -1,42 +1,108 @@
-import { Link, Outlet } from "react-router-dom";
+import { Suspense } from "react";
+import { Link, Outlet, useLocation } from "react-router-dom";
+import { ClipboardPen, Download, LogIn, LogOut, Shield, Trophy, Users, UsersRound, WifiOff } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useInstallPrompt } from "../hooks/useInstallPrompt";
 import { InstallGuideModal } from "../components/InstallGuideModal";
 import { useOnlineStatusWithHistory } from "../hooks/useOnlineStatus";
+import { isStandalone } from "../messaging";
+import { PageLoading } from "./ui";
 import "./style.css";
+
+type Section = "board" | "card" | "groups" | "field";
+
+function sectionOf(rest: string): Section {
+  if (rest.startsWith("/my-card") || rest.startsWith("/card/")) return "card";
+  if (rest.startsWith("/groups")) return "groups";
+  if (rest.startsWith("/field") || rest.startsWith("/player/")) return "field";
+  return "board";
+}
+
+const TABS: { id: Section; to: string; label: string; Icon: typeof Trophy }[] = [
+  { id: "board", to: "", label: "Leaders", Icon: Trophy },
+  { id: "card", to: "/my-card", label: "My Card", Icon: ClipboardPen },
+  { id: "groups", to: "/groups", label: "Groups", Icon: UsersRound },
+  { id: "field", to: "/field", label: "Field", Icon: Users },
+];
 
 export default function Shell() {
   const { player, user, logout } = useAuth();
   const { guideOpen, openGuide, closeGuide } = useInstallPrompt();
   const { isOnline } = useOnlineStatusWithHistory();
+  const { pathname } = useLocation();
+
+  // Tabs stay inside the event the user is looking at (/event/:id/...).
+  const match = pathname.match(/^\/event\/([^/]+)(.*)$/);
+  const base = match ? "/event/" + match[1] : "";
+  const rest = match ? match[2] : pathname;
+  const active = sectionOf(rest);
+  const hideNav = pathname.startsWith("/admin") || pathname === "/login";
+
   return (
     <>
-      <header className="inv-header">
-        <div>
-          <Link to="/">
-            <img src="/images/pigandpin-logo.svg" alt="" />
-            Pig &amp; Pin
-          </Link>
-          <nav>
-            {player?.isAdmin && <Link to="/admin">Admin</Link>}
-            {user ? (
-              <button onClick={() => void logout()}>Sign out</button>
-            ) : (
-              <Link to="/login">Sign in</Link>
-            )}
-          </nav>
+      <header className="app-header">
+        <Link to={base || "/"} className="flex min-w-0 items-center gap-2.5">
+          <img src="/images/pigandpin-logo.svg" alt="" className="h-9 w-9 shrink-0" />
+          <span className="truncate font-serif text-xl font-bold tracking-tight">Pig &amp; Pin</span>
+        </Link>
+        <div className="flex items-center gap-1">
+          {!isStandalone() && (
+            <button onClick={openGuide} className="inv-icon-btn" aria-label="Install app">
+              <Download className="h-5 w-5" />
+            </button>
+          )}
+          {player?.isAdmin && (
+            <Link to="/admin" className="inv-icon-btn" aria-label="Admin">
+              <Shield className="h-5 w-5" />
+            </Link>
+          )}
+          {user ? (
+            <button
+              onClick={() => {
+                if (confirm("Sign out? You'll need to sign back in to enter scores.")) void logout();
+              }}
+              className="inv-icon-btn"
+              aria-label="Sign out"
+            >
+              <LogOut className="h-5 w-5" />
+            </button>
+          ) : (
+            <Link to="/login" className="inv-signin">
+              <LogIn className="h-4 w-4" /> Sign in
+            </Link>
+          )}
         </div>
       </header>
-      <main className="inv-main">
-        {!isOnline && (
-          <p role="status">Offline · Score edits will sync on reconnect.</p>
-        )}
-        <Outlet />
+      <div className="app-header-spacer" />
+
+      {!isOnline && (
+        <div role="status" className="flex items-center justify-center gap-2 bg-amber-500 px-4 py-2 text-sm font-semibold text-white">
+          <WifiOff className="h-4 w-4" />
+          Offline — scores save on this phone and sync when you reconnect
+        </div>
+      )}
+
+      <main className={"app-container" + (hideNav ? "" : " has-bottom-nav")}>
+        <Suspense fallback={<PageLoading />}>
+          <Outlet />
+        </Suspense>
       </main>
-      <footer className="inv-footer">
-        <Link to="/">Invitational home</Link>
-        <button onClick={openGuide}>Install app</button>
-      </footer>
+
+      {!hideNav && (
+        <nav className="bottom-nav" aria-label="Primary">
+          {TABS.map(({ id, to, label, Icon }) => (
+            <Link
+              key={id}
+              to={base + to || "/"}
+              className="bottom-nav-item"
+              aria-current={active === id ? "page" : undefined}
+            >
+              <Icon className="h-5 w-5" strokeWidth={active === id ? 2.5 : 2} />
+              {label}
+            </Link>
+          ))}
+        </nav>
+      )}
       <InstallGuideModal isOpen={guideOpen} onClose={closeGuide} />
     </>
   );

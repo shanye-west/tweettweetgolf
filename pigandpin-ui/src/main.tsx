@@ -11,12 +11,15 @@ import { AuthProvider } from "./contexts/AuthContext";
 import { LayoutProvider } from "./contexts/LayoutContext";
 import { ToastProvider } from "./contexts/ToastContext";
 import Shell from "./invitational/Shell";
-import Field from "./invitational/Field";
+import Leaderboard from "./invitational/Leaderboard";
 import ErrorBoundary from "./components/ErrorBoundary";
 import RequireAdmin from "./components/RequireAdmin";
 import { Link, Outlet } from "react-router-dom";
 
 const Admin = lazyWithRecovery(() => import("./invitational/Admin"));
+const Field = lazyWithRecovery(() => import("./invitational/Field"));
+const Groups = lazyWithRecovery(() => import("./invitational/Groups"));
+const MyCard = lazyWithRecovery(() => import("./invitational/MyCard"));
 const Card = lazyWithRecovery(() => import("./invitational/Card"));
 const Login = lazyWithRecovery(() => import("./routes/Login"));
 const Players = lazyWithRecovery(() => import("./routes/admin/PlayersAdmin"));
@@ -29,8 +32,14 @@ const router = createBrowserRouter([
     element: <Shell />,
     errorElement: <ErrorBoundary />,
     children: [
-      { index: true, element: <Field /> },
-      { path: "event/:eventId", element: <Field /> },
+      { index: true, element: <Leaderboard /> },
+      { path: "groups", element: <Groups /> },
+      { path: "field", element: <Field /> },
+      { path: "my-card", element: <MyCard /> },
+      { path: "event/:eventId", element: <Leaderboard /> },
+      { path: "event/:eventId/groups", element: <Groups /> },
+      { path: "event/:eventId/field", element: <Field /> },
+      { path: "event/:eventId/my-card", element: <MyCard /> },
       { path: "event/:eventId/player/:playerId", element: <Field /> },
       { path: "event/:eventId/card/:day/:group", element: <Card /> },
       { path: "login", element: <Login /> },
