@@ -41,8 +41,8 @@ function ScoreMark({ gross, par }: { gross: number | null; par: number }) {
         "inline-flex h-6 w-6 items-center justify-center text-sm font-semibold tabular-nums",
         d <= -2 && "rounded-full bg-red-600 text-white",
         d === -1 && "rounded-full border-2 border-red-600 text-red-700",
-        d === 1 && "rounded-sm border border-slate-400",
-        d >= 2 && "rounded-sm border-2 border-slate-600",
+        d === 1 && "border border-slate-400",
+        d >= 2 && "border-2 border-slate-600",
       )}
     >
       {gross}

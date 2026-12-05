@@ -58,25 +58,25 @@ export function ScoreShapeOverlay({ value, par, muted = false }: ScoreShapeOverl
         {squareCount >= 2 && (
           <div
             className="absolute"
-            style={{ width: '32px', height: '32px', borderWidth: '1px', borderColor, borderStyle: 'solid', borderRadius: '3px' }}
+            style={{ width: '32px', height: '32px', borderWidth: '1px', borderColor, borderStyle: 'solid' }}
           />
         )}
         {squareCount >= 3 && (
           <div
             className="absolute"
-            style={{ width: '24px', height: '24px', borderWidth: '1px', borderColor, borderStyle: 'solid', borderRadius: '3px' }}
+            style={{ width: '24px', height: '24px', borderWidth: '1px', borderColor, borderStyle: 'solid' }}
           />
         )}
         {squareCount >= 4 && (
           <div
             className="absolute"
-            style={{ width: '20px', height: '20px', borderWidth: '1px', borderColor, borderStyle: 'solid', borderRadius: '3px' }}
+            style={{ width: '20px', height: '20px', borderWidth: '1px', borderColor, borderStyle: 'solid' }}
           />
         )}
         {/* Inner square for bogey (always shown when over par) */}
         <div
           className="absolute"
-          style={{ width: '28px', height: '28px', borderWidth: '1px', borderColor, borderStyle: 'solid', borderRadius: '3px' }}
+          style={{ width: '28px', height: '28px', borderWidth: '1px', borderColor, borderStyle: 'solid' }}
         />
       </div>
     );
