@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <!-- Brand forest green (matches the header). -->
+    <meta name="theme-color" content="#0e3610" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Tweet Tweet Golf</title>
+    <meta name="description" content="Live scoring and leaderboard for the Tweet Tweet Golf golf tournament." />
+    <!-- Link previews (iMessage, Slack, etc.) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Tweet Tweet Golf" />
+    <meta property="og:description" content="Live scoring and leaderboard — two days of two-man best ball." />
+    <meta property="og:image" content="https://tweettweetgolfapp.web.app/images/og-image.png" />
+    <meta property="og:url" content="https://tweettweetgolfapp.web.app/" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Preconnect to Firebase origins for faster initial load -->
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+    <link rel="preconnect" href="https://apis.google.com" crossorigin />
+    <link rel="preconnect" href="https://www.googleapis.com" crossorigin />
+    <link rel="dns-prefetch" href="https://firestore.googleapis.com" />
+    <link rel="dns-prefetch" href="https://apis.google.com" />
+
+    <!-- iOS PWA support -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Standardized mobile web app meta (keep apple-prefixed for older iOS compatibility) -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <!-- Opaque status bar on purpose. With black-translucent, iOS 26+/27 paints
+         a Liquid Glass haze (with dark clock/battery text) over the header's
+         status-bar inset that no CSS can disable. "default" starts the app below
+         an opaque status bar, which iOS colours from a fixed element at the top
+         edge (the 1px strip in Layout.tsx) — together with the header-coloured
+         html background in index.css. Same recipe as the Putt Pirates app,
+         where it's verified on iOS 27. iOS reads this tag only when the app is
+         ADDED to the Home Screen: existing installs must be deleted and re-added. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Tweet Tweet Golf" />
+
+    <!-- Cold-start splash: paints immediately (before any JS parses) and is
+         replaced when React mounts into #root. Keeps startup from being a
+         blank white screen on slow networks / cold caches. -->
+    <style>
+      /* Header colour behind the status bar from the very first paint. */
+      html { background-color: #0e3610; }
+      .boot-splash {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 24px;
+        background: #0e3610;
+      }
+      .boot-splash img {
+        width: 160px;
+        height: auto;
+        padding: 14px;
+        border-radius: 14px;
+        background: #fdf6e3;
+        box-shadow: 0 0 0 2px #0e3610, 0 0 0 4px #c4a55d;
+      }
+      .boot-splash-spinner {
+        width: 28px;
+        height: 28px;
+        border-radius: 9999px;
+        border: 3px solid rgba(224, 203, 149, 0.3);
+        border-top-color: #e0cb95;
+        animation: boot-spin 0.8s linear infinite;
+      }
+      /* Christmas Classic pages (pre-applied by the inline script below). */
+      html.theme-christmas,
+      html.theme-christmas .boot-splash { background-color: #00863c; }
+      @keyframes boot-spin {
+        to { transform: rotate(360deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-splash-spinner { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Apply the Christmas Classic theme before first paint if this page last
+         rendered in it, so a refresh doesn't flash navy until the tournament
+         loads. Key/shape must match src/utils/themeHint.ts. -->
+    <script>
+      try {
+        var hints = JSON.parse(localStorage.getItem("tweettweetgolf:christmasPaths") || "{}");
+        if (hints && hints[location.pathname] === 1) {
+          document.documentElement.classList.add("theme-christmas");
+          document.body.classList.add("theme-christmas");
+          var tc = document.querySelector('meta[name="theme-color"]');
+          if (tc) tc.setAttribute("content", "#00863c");
+        }
+      } catch (e) {}
+    </script>
+    <div id="root">
+      <div class="boot-splash" aria-hidden="true">
+        <img src="/images/tweettweetgolf-logo.webp" alt="" />
+        <div class="boot-splash-spinner"></div>
+      </div>
+    </div>
+    <script>
+      if (document.documentElement.classList.contains("theme-christmas")) {
+        var bootImg = document.querySelector(".boot-splash img");
+        if (bootImg) bootImg.setAttribute("src", "/images/tweettweetgolf-logo-christmas.svg");
+      }
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
