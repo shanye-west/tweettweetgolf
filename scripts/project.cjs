@@ -1,5 +1,5 @@
 // Explicit targets keep Firebase Admin and REST tools independent of CLI/ADC defaults.
-const projectId = "pigandpingolf";
+const projectId = "tweettweetgolfapp";
 
 function requireProject(actual) {
   if (actual !== projectId) {

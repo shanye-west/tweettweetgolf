@@ -1,6 +1,6 @@
-# Pig & Pin Golf Invitational Scripts
+# Tweet Tweet Golf Scripts
 
-Scripts for seeding and managing Firestore data for the Pig & Pin Golf Invitational PWA.
+Scripts for seeding and managing Firestore data for the Tweet Tweet Golf PWA.
 
 > **⚠️ Emergency backup only.** Routine admin work now lives in the in-app
 > Admin UI (`/admin` — tournaments, rounds, matches, players, courses, auth
@@ -97,7 +97,7 @@ Array form:
 
 Run the seed script (either include `tournamentId` inside the JSON or pass `--tournament`):
 ```bash
-npx ts-node seed-handicaps.ts --input data/update-handicaps.json --tournament 2025-pigandpin
+npx ts-node seed-handicaps.ts --input data/update-handicaps.json --tournament 2025-tweettweetgolf
 ```
 
 Notes:
@@ -122,7 +122,7 @@ scoring and other triggers. Do not re-enable it for routine QA.
 
 ## Auth Scripts
 
-Production account creation is administrator-only. Configure Firebase Authentication in `pigandpingolf` with
+Production account creation is administrator-only. Configure Firebase Authentication in `tweettweetgolfapp` with
 `client.permissions.disabledUserSignup: true` to restrict account creation.
 Existing players can still sign in. Create new accounts through Firebase Console
 or the Admin SDK; do not re-enable public registration to run legacy test-seeding
@@ -180,12 +180,12 @@ From the repository root, with Java 21 and the Firebase CLI available:
 
 ```bash
 npm --prefix scripts ci
-firebase emulators:exec --only firestore --project demo-pigandpin-pii "npm --prefix scripts run test:pii"
+firebase emulators:exec --only firestore --project demo-tweettweetgolf-pii "npm --prefix scripts run test:pii"
 ```
 
 These tests execute all three linking workflows against a local Firestore
 emulator with synthetic data. Authentication and credential loading are stubbed;
-the tests require a loopback emulator address and use only `demo-pigandpin-pii`.
+the tests require a loopback emulator address and use only `demo-tweettweetgolf-pii`.
 They verify private email storage, removal of legacy public emails, preservation
 of scouting notes, repeat linking, and failure without a partial profile update.
 
@@ -203,7 +203,7 @@ of scouting notes, repeat linking, and failure without a partial profile update.
 
 ## Historical imports
 
-The inherited 2023–2025 scorecards belong to Rowdy Cup. Their importers preserve the original event IDs and write only to a loopback Firestore emulator (`demo-pigandpin-history`). The snapshot restore command also targets a local emulator.
+The inherited 2023–2025 scorecards belong to Rowdy Cup. Their importers preserve the original event IDs and write only to a loopback Firestore emulator (`demo-tweettweetgolf-history`). The snapshot restore command also targets a local emulator.
 
 ## Templates
 

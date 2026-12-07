@@ -144,7 +144,7 @@ describe("highestRoundNumber", () => {
 // ============================================================================
 //
 // These cases deliberately mirror the client suite's "full handicaps (the real
-// cards)" describe in pigandpin-ui/src/utils/captainsMatchScoring.test.ts. The two
+// cards)" describe in tweettweetgolf-ui/src/utils/captainsMatchScoring.test.ts. The two
 // packages keep separate copies of the season walk, so asserting the SAME
 // expected values on the SAME cards is what catches drift between them.
 

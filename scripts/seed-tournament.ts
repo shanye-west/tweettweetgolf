@@ -7,22 +7,22 @@
  * 
  * Input JSON format (single tournament object):
  * {
- *   "id": "2025-pigandpin",
+ *   "id": "2025-tweettweetgolf",
  *   "year": 2025,
- *   "name": "Pig & Pin Golf Invitational 2025",
- *   "series": "pigandpin",
+ *   "name": "Tweet Tweet Golf 2025",
+ *   "series": "tweettweetgolf",
  *   "active": true,
  *   "teamA": { "id": "teamA", "name": "...", "rosterByTier": {...}, "handicapByPlayer": {...} },
  *   "teamB": { ... }
  * }
  */
 
-import { initializePigAndPinAdmin } from "./adminApp";
+import { initializeTweetTweetGolfAdmin } from "./adminApp";
 import * as admin from "firebase-admin";
 import * as fs from "fs";
 import * as path from "path";
 
-initializePigAndPinAdmin();
+initializeTweetTweetGolfAdmin();
 
 const db = admin.firestore();
 

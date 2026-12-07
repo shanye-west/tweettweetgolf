@@ -9,7 +9,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const SNAPSHOT_PATH = join(__dirname, 'data', 'firestore-snapshot.json');
-const projectId = 'demo-pigandpin-history';
+const projectId = 'demo-tweettweetgolf-history';
 
 // === HELPERS ===
 

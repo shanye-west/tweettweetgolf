@@ -29,7 +29,7 @@ const host = process.env.FIRESTORE_EMULATOR_HOST;
 if (COMMIT && !/^(127\.0\.0\.1|localhost):\d+$/.test(host || "")) {
   throw new Error("Historical imports require a local Firestore emulator.");
 }
-const BASE = `http://${host}/v1/projects/demo-pigandpin-history/databases/(default)/documents`;
+const BASE = `http://${host}/v1/projects/demo-tweettweetgolf-history/databases/(default)/documents`;
 const TID = "2023RowdyCup";
 const MAIN_CSV = path.join(__dirname, "data", "rowdy_cup_2023_scorecards_complete.csv");
 const SHEETS_CSV = path.join(__dirname, "data", "2023RC round 3 - Sheet1.csv");

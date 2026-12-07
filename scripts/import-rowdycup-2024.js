@@ -33,7 +33,7 @@ const host = process.env.FIRESTORE_EMULATOR_HOST;
 if (COMMIT && !/^(127\.0\.0\.1|localhost):\d+$/.test(host || "")) {
   throw new Error("Historical imports require a local Firestore emulator.");
 }
-const BASE = `http://${host}/v1/projects/demo-pigandpin-history/databases/(default)/documents`;
+const BASE = `http://${host}/v1/projects/demo-tweettweetgolf-history/databases/(default)/documents`;
 const TID = "2024RowdyCup";
 // Merged source: R2 best ball NET (from the hdcps file), R3 shamble GROSS (from
 // the original file — the hdcps file's R3 handicaps were added in error), R1/R4

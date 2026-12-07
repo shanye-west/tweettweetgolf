@@ -1,6 +1,6 @@
 **Rowdy Cup security review — November 11, 2026**
 
-This historical audit covers the original Rowdy Cup project. Pig & Pin has its own Firebase configuration.
+This historical audit covers the original Rowdy Cup project. Tweet Tweet Golf has its own Firebase configuration.
 
 Initial recommendation: fix the access-control findings below before promoting the production app on LinkedIn. The email/scouting-note migration was working in production, but public account creation was still enabled at the time of the audit. This review does not certify the absence of vulnerabilities.
 

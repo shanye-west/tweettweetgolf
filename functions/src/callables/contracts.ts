@@ -1,8 +1,8 @@
 /**
  * Request/response contracts for the admin callables.
  *
- * KEEP IN SYNC with pigandpin-ui/src/api/adminContracts.ts — the two files are
- * mirrored by convention (functions and pigandpin-ui have separate tsconfig
+ * KEEP IN SYNC with tweettweetgolf-ui/src/api/adminContracts.ts — the two files are
+ * mirrored by convention (functions and tweettweetgolf-ui have separate tsconfig
  * projects, so types are duplicated rather than shared).
  */
 

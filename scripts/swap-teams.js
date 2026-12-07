@@ -2,7 +2,7 @@
 /**
  * Swap teamA <-> teamB for one or more tournaments so the other team renders on
  * the LEFT (the app hardcodes teamA=left, teamB=right). Resets both team colors
- * to "" so they fall back to the series defaults (pigandpin: teamA #132448 blue,
+ * to "" so they fall back to the series defaults (tweettweetgolf: teamA #132448 blue,
  * teamB #bf203c red) => blue-left / red-right, matching the 2026 setup.
  *
  * Swaps, per tournament:
@@ -25,7 +25,7 @@ const { projectId: PROJECT } = require("./project.cjs");
 const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const COMMIT = process.argv.includes("--commit");
 const TIDS = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-if (!TIDS.length) throw new Error("Supply at least one Pig & Pin tournament ID.");
+if (!TIDS.length) throw new Error("Supply at least one Tweet Tweet Golf tournament ID.");
 
 // ---- REST helpers --------------------------------------------------------
 function httpJson(url, method, body, headers) {

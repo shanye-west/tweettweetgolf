@@ -5,10 +5,10 @@ npx ts-node seed-tournament.ts --input data/tournament.json --force (if needed)
 
 
 {
-  "id": "", //2025PigAndPin or 2025ChristmasClassic
+  "id": "", //2025TweetTweetGolf or 2025ChristmasClassic
   "year": 2025,
-  "name": "", //"Pig & Pin Golf Invitational 2025" or "Christmas Classic 2025"
-  "series": "pigandpin", //pigandpin or christmasClassic
+  "name": "", //"Tweet Tweet Golf 2025" or "Christmas Classic 2025"
+  "series": "tweettweetgolf", //tweettweetgolf or christmasClassic
   "active": false,
   "tournamentLogo": "", //URL from firebase storage
   "roundIds": [],

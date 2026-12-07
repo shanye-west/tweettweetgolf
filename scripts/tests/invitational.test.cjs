@@ -4,14 +4,14 @@ const assert = require("node:assert/strict");
 const { createRequire } = require("node:module");
 const { pathToFileURL } = require("node:url");
 const path = require("node:path");
-const projectId = "demo-pigandpin-invitational";
+const projectId = "demo-tweettweetgolf-invitational";
 const host = process.env.FIRESTORE_EMULATOR_HOST;
 assert.match(host || "", /^(localhost|127\.0\.0\.1):\d+$/);
 const adminRequire = createRequire(
   path.resolve(__dirname, "../../functions/package.json"),
 );
 const uiRequire = createRequire(
-  path.resolve(__dirname, "../../pigandpin-ui/package.json"),
+  path.resolve(__dirname, "../../tweettweetgolf-ui/package.json"),
 );
 const admin = adminRequire("firebase-admin");
 const client = uiRequire("firebase/firestore");

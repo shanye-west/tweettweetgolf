@@ -7,7 +7,7 @@
  * Requires `service-account.json` in the repo root (same as other seed scripts).
  */
 
-import { initializePigAndPinAdmin } from "./adminApp";
+import { initializeTweetTweetGolfAdmin } from "./adminApp";
 import * as admin from "firebase-admin";
 
 const args = process.argv.slice(2);
@@ -19,7 +19,7 @@ if (!tournamentId || (value !== "true" && value !== "false")) {
   process.exit(1);
 }
 
-initializePigAndPinAdmin();
+initializeTweetTweetGolfAdmin();
 
 const db = admin.firestore();
 

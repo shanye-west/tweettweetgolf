@@ -9,15 +9,15 @@
  * Input JSON accepted formats:
  * 1) Object map: { "playerId": 12.3, ... }
  * 2) Array: [ { "playerId": "p1", "handicap": 12.3 }, ... ]
- * 3) Object with tournamentId: { "tournamentId": "2025-pigandpin", "handicapByPlayer": { ... } }
+ * 3) Object with tournamentId: { "tournamentId": "2025-tweettweetgolf", "handicapByPlayer": { ... } }
  */
 
-import { initializePigAndPinAdmin } from "./adminApp";
+import { initializeTweetTweetGolfAdmin } from "./adminApp";
 import * as admin from "firebase-admin";
 import * as fs from "fs";
 import * as path from "path";
 
-initializePigAndPinAdmin();
+initializeTweetTweetGolfAdmin();
 
 const db = admin.firestore();
 

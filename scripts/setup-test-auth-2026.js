@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Expands _TestPigAndPin2026 to a full 12v12 roster and creates Firebase Auth
+ * Expands _TestTweetTweetGolf2026 to a full 12v12 roster and creates Firebase Auth
  * email/password accounts for every test player so you can log in as them.
  *
  * - Creates 16 new _Test* player docs (total 24 players, 12 per team)
- * - Creates Firebase Auth account for EACH test player: testname@pigandpin.example.invalid
+ * - Creates Firebase Auth account for EACH test player: testname@tweettweetgolf.example.invalid
  * - Links authUid on each public player doc; stores email in its private profile
  * - Updates the tournament teamA/teamB to the full 12-player roster (3 per tier)
  * - Keeps openPublicEdits:false so only authorized, signed-in match players can enter scores
@@ -17,13 +17,13 @@
 const https = require("https");
 const os = require("os");
 
-const { apiKey: API_KEY, projectId: PROJECT } = require("../pigandpin-ui/src/firebase-config.json");
+const { apiKey: API_KEY, projectId: PROJECT } = require("../tweettweetgolf-ui/src/firebase-config.json");
 const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const AUTH_BASE = "https://identitytoolkit.googleapis.com/v1";
 const COMMIT = process.argv.includes("--commit");
-const TID = "_TestPigAndPin2026";
-const PASSWORD = process.env.PIGANDPIN_TEST_PASSWORD;
-if (COMMIT && !PASSWORD) throw new Error("Set PIGANDPIN_TEST_PASSWORD before creating test accounts.");
+const TID = "_TestTweetTweetGolf2026";
+const PASSWORD = process.env.TWEETTWEETGOLF_TEST_PASSWORD;
+if (COMMIT && !PASSWORD) throw new Error("Set TWEETTWEETGOLF_TEST_PASSWORD before creating test accounts.");
 
 // ---------------------------------------------------------------------------
 // HTTP helpers
@@ -148,10 +148,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Player roster  (all 24 test players)
 // ---------------------------------------------------------------------------
 // Tiers: A=3, B=3, C=3, D=3 per team
-// Email pattern: test{id-lowercased}@pigandpin.example.invalid  (strip underscores and "Test")
+// Email pattern: test{id-lowercased}@tweettweetgolf.example.invalid  (strip underscores and "Test")
 function emailFor(id) {
-  // "_TestJPSaar" -> "testjpsaar@pigandpin.example.invalid"
-  return "test" + id.replace(/^_Test/, "").toLowerCase() + "@pigandpin.example.invalid";
+  // "_TestJPSaar" -> "testjpsaar@tweettweetgolf.example.invalid"
+  return "test" + id.replace(/^_Test/, "").toLowerCase() + "@tweettweetgolf.example.invalid";
 }
 
 const HANDICAPS = {

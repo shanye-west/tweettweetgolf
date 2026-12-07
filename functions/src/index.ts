@@ -1,5 +1,5 @@
 /**
- * Firebase Cloud Functions for Pig & Pin Golf Invitational PWA
+ * Firebase Cloud Functions for Tweet Tweet Golf PWA
  * 
  * This file orchestrates all cloud functions, importing shared logic from modules.
  * 

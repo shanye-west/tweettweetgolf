@@ -1,4 +1,4 @@
-# Pig & Pin Golf Invitational
+# Tweet Tweet Golf
 
 A mobile scorecard and live leaderboard for two days of two-man best ball. Each player records a gross score per hole. Individual gross and net standings span both days. Each pair competes for a separate net best-ball prize each day. Every par 3 has a closest-to-the-pin contest.
 
@@ -13,9 +13,9 @@ A mobile scorecard and live leaderboard for two days of two-man best ball. Each 
 
 ## Local development
 
-Use Node 22. Run `npm ci` in `pigandpin-ui`, `functions`, and `scripts`. The default web configuration points to Firebase project `pigandpingolf`.
+Use Node 22. Run `npm ci` in `tweettweetgolf-ui`, `functions`, and `scripts`. The default web configuration points to Firebase project `tweettweetgolfapp`.
 
-For local-only development with Java 21 and the Firebase CLI, run `npm --prefix functions run serve` and, in another terminal, `VITE_USE_EMULATORS=true npm --prefix pigandpin-ui run dev`. Open localhost on port 5174. The local app uses the `demo-pigandpin-invitational` project.
+For local-only development with Java 21 and the Firebase CLI, run `npm --prefix functions run serve` and, in another terminal, `VITE_USE_EMULATORS=true npm --prefix tweettweetgolf-ui run dev`. Open localhost on port 5174. The local app uses the `demo-tweettweetgolf-invitational` project.
 
 ## Validation and deployment
 
@@ -24,11 +24,11 @@ From the repository root:
 ```sh
 npm --prefix functions run build
 npm --prefix functions run test:run
-npm --prefix pigandpin-ui run build
-npm --prefix pigandpin-ui run test:run
-firebase emulators:exec --only firestore --project demo-pigandpin-invitational "node --test scripts/tests/invitational.test.cjs"
-firebase deploy --only firestore --project pigandpingolf
-firebase deploy --only functions,hosting --project pigandpingolf
+npm --prefix tweettweetgolf-ui run build
+npm --prefix tweettweetgolf-ui run test:run
+firebase emulators:exec --only firestore --project demo-tweettweetgolf-invitational "node --test scripts/tests/invitational.test.cjs"
+firebase deploy --only firestore --project tweettweetgolfapp
+firebase deploy --only functions,hosting --project tweettweetgolfapp
 ```
 
 The Functions entry point is `functions/src/invitational/index.ts`. It exports event management, account linking, and shared player and course administration. Public event data and scorecards live in `invitationals`. Firebase predeploy hooks check the target project.

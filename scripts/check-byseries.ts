@@ -2,10 +2,10 @@
  * Check if bySeries documents exist even though parent doesn't
  */
 
-import { initializePigAndPinAdmin } from "./adminApp";
+import { initializeTweetTweetGolfAdmin } from "./adminApp";
 import { getFirestore } from "firebase-admin/firestore";
 
-initializePigAndPinAdmin(true);
+initializeTweetTweetGolfAdmin(true);
 
 const db = getFirestore();
 

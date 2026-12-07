@@ -7,9 +7,9 @@
  * 
  * Input JSON format (single match object):
  * {
- *   "id": "2025-pigandpin-day1-match1",
- *   "roundId": "2025-pigandpin-day1",
- *   "tournamentId": "2025-pigandpin",
+ *   "id": "2025-tweettweetgolf-day1-match1",
+ *   "roundId": "2025-tweettweetgolf-day1",
+ *   "tournamentId": "2025-tweettweetgolf",
  *   "matchNumber": 1,  // Optional: for ordering matches on Round page
  *   "teeTime": { "_seconds": 1733666400, "_nanoseconds": 0 },  // Optional: Firestore Timestamp
  *   "courseHandicaps": [9, 14, 7, 17],
@@ -23,12 +23,12 @@
  * }
  */
 
-import { initializePigAndPinAdmin } from "./adminApp";
+import { initializeTweetTweetGolfAdmin } from "./adminApp";
 import * as admin from "firebase-admin";
 import * as fs from "fs";
 import * as path from "path";
 
-initializePigAndPinAdmin();
+initializeTweetTweetGolfAdmin();
 
 const db = admin.firestore();
 

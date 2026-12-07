@@ -7,8 +7,8 @@
  * 
  * Input JSON format (single round object):
  * {
- *   "id": "2025-pigandpin-day1",
- *   "tournamentId": "2025-pigandpin",
+ *   "id": "2025-tweettweetgolf-day1",
+ *   "tournamentId": "2025-tweettweetgolf",
  *   "day": 1,
  *   "format": "twoManBestBall",
  *   "courseId": "courseName",
@@ -21,12 +21,12 @@
  * }
  */
 
-import { initializePigAndPinAdmin } from "./adminApp";
+import { initializeTweetTweetGolfAdmin } from "./adminApp";
 import * as admin from "firebase-admin";
 import * as fs from "fs";
 import * as path from "path";
 
-initializePigAndPinAdmin();
+initializeTweetTweetGolfAdmin();
 
 const db = admin.firestore();
 

@@ -11,7 +11,7 @@ const admin = require('firebase-admin');
 
 const host = process.env.FIRESTORE_EMULATOR_HOST;
 assert.match(host || '', /^(127\.0\.0\.1|localhost):\d+$/, 'A loopback Firestore emulator is required');
-const project = 'demo-pigandpin-pii';
+const project = 'demo-tweettweetgolf-pii';
 const app = admin.initializeApp({ projectId: project }, 'player-pii-tests');
 const db = app.firestore();
 const scriptsDir = path.resolve(__dirname, '..');
@@ -32,7 +32,7 @@ async function runLinkScript(filename, id) {
     process: { argv: ['node', filename, `--email=${email}`, `--playerId=${id}`, '--input=fixture.json'] },
     console: { log() {}, error: (...args) => errors.push(args) },
     require(name) {
-      if (name === './adminApp') return { initializePigAndPinAdmin() {} };
+      if (name === './adminApp') return { initializeTweetTweetGolfAdmin() {} };
       if (name === 'firebase-admin') return fakeAdmin;
       if (name === 'path') return path;
       if (name === 'fs') return {
@@ -69,13 +69,13 @@ function emulatorHttps() {
             const input = JSON.parse(body);
             result = JSON.stringify({ localId: `uid-${input.email}`, email: input.email });
           } else {
-            const prefix = 'https://firestore.googleapis.com/v1/projects/pigandpingolf/databases/(default)/documents';
+            const prefix = 'https://firestore.googleapis.com/v1/projects/tweettweetgolfapp/databases/(default)/documents';
             assert.ok(url.startsWith(prefix), 'Unexpected network request blocked');
             const target = `http://${host}/v1/projects/${project}/databases/(default)/documents${url.slice(prefix.length)}`;
             const response = await fetch(target, {
               method: options.method,
               headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
-              body: body.replaceAll('projects/pigandpingolf/databases/(default)/documents/', `projects/${project}/databases/(default)/documents/`),
+              body: body.replaceAll('projects/tweettweetgolfapp/databases/(default)/documents/', `projects/${project}/databases/(default)/documents/`),
             });
             statusCode = response.status;
             result = await response.text();
@@ -96,7 +96,7 @@ async function loadSetup(commit = false) {
   const errors = [];
   const context = vm.createContext({
     process: {
-      env: { PIGANDPIN_TEST_PASSWORD: 'synthetic-password' },
+      env: { TWEETTWEETGOLF_TEST_PASSWORD: 'synthetic-password' },
       argv: ['node', 'setup-test-auth-2026.js', ...(commit ? ['--commit'] : [])],
       exit: (code) => { throw new Error(`Setup exited ${code}`); },
     },
@@ -104,7 +104,7 @@ async function loadSetup(commit = false) {
     setTimeout: (callback) => { queueMicrotask(callback); },
     console: { log() {}, error: (...args) => errors.push(args) },
     require(name) {
-      if (name === '../pigandpin-ui/src/firebase-config.json') return { projectId: 'pigandpingolf', apiKey: 'test-key' };
+      if (name === '../tweettweetgolf-ui/src/firebase-config.json') return { projectId: 'tweettweetgolfapp', apiKey: 'test-key' };
       if (name === 'https') return emulatorHttps();
       if (name === 'os') return { homedir: () => '/synthetic-home' };
       if (name === '/synthetic-home/.config/configstore/firebase-tools.json') {
@@ -152,7 +152,7 @@ test('REST test setup: every linked player keeps email private and preserves exi
   }
   await loadSetup(true);
   for (const player of players) {
-    const expectedEmail = `test${player.id.replace(/^_Test/, '').toLowerCase()}@pigandpin.example.invalid`;
+    const expectedEmail = `test${player.id.replace(/^_Test/, '').toLowerCase()}@tweettweetgolf.example.invalid`;
     const ref = db.doc(`players/${player.id}`);
     const publicData = (await ref.get()).data();
     assert.equal(publicData.authUid, `uid-${expectedEmail}`);

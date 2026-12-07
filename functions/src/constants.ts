@@ -1,5 +1,5 @@
 /**
- * Shared constants for Pig & Pin Golf Invitational Cloud Functions
+ * Shared constants for Tweet Tweet Golf Cloud Functions
  */
 
 // =============================================================================

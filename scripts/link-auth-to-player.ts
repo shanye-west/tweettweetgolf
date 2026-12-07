@@ -1,7 +1,7 @@
-import { initializePigAndPinAdmin } from "./adminApp";
+import { initializeTweetTweetGolfAdmin } from "./adminApp";
 import * as admin from "firebase-admin";
 
-initializePigAndPinAdmin(true);
+initializeTweetTweetGolfAdmin(true);
 
 const db = admin.firestore();
 const auth = admin.auth();

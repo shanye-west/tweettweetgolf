@@ -1,4 +1,4 @@
-// The Pig & Pin deployment contains the Invitational and its shared admin tools.
+// The Tweet Tweet Golf deployment contains the Invitational and its shared admin tools.
 import { initializeApp } from "firebase-admin/app";
 initializeApp();
 

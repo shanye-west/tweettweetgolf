@@ -40,8 +40,8 @@
   },
   "hosting": {
     "predeploy": "node scripts/check-deploy-project.cjs",
-    "site": "pigandpingolf",
-    "public": "pigandpin-ui/dist",
+    "site": "tweettweetgolfapp",
+    "public": "tweettweetgolf-ui/dist",
     "ignore": [
       "firebase.json",
       "**/.*",

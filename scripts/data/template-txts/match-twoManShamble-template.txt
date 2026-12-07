@@ -2,9 +2,9 @@ cd scripts
 npx ts-node seed-match.ts --input data/match-twoManShamble.json
 
 {
-  "id": "2025-pigandpin-day1-match1",
-  "roundId": "2025-pigandpin-day1",
-  "tournamentId": "2025-pigandpin",
+  "id": "2025-tweettweetgolf-day1-match1",
+  "roundId": "2025-tweettweetgolf-day1",
+  "tournamentId": "2025-tweettweetgolf",
   "courseHandicaps": [0, 0, 0, 0],
   "teamAPlayers": [
     {

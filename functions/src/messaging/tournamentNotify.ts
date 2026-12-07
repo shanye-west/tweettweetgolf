@@ -38,7 +38,7 @@ function teamLabel(team: TeamKey, teamAName: string, teamBName: string): string 
 }
 
 /**
- * Server-side mirror of pigandpin-ui/src/utils.ts `getTournamentWinner`: a champion
+ * Server-side mirror of tweettweetgolf-ui/src/utils.ts `getTournamentWinner`: a champion
  * exists when a team has clinched on confirmed points (a majority the other can
  * no longer catch) or the admin set a tiebreaker winner. Keep in sync with the
  * frontend so the banner and this notification agree on "who won".
@@ -114,7 +114,7 @@ export async function handleTournamentNotify(event: RoundWriteEvent): Promise<vo
     payloads.push({
       category: "tournament",
       title: "🏆 Champions",
-      body: `${teamLabel(champion, teamAName, teamBName)} win the Pig & Pin Golf Invitational!`,
+      body: `${teamLabel(champion, teamAName, teamBName)} win the tournament!`,
       link: "/",
     });
     nextState.championNotified = true;
