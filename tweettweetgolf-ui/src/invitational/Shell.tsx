@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { ClipboardPen, Download, LogIn, Shield, Trophy, UserRound, Users, UsersRound, WifiOff } from "lucide-react";
+import { ClipboardPen, Download, Flag, LogIn, Medal, Shield, Trophy, UserRound, Users, UsersRound, WifiOff } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useInstallPrompt } from "../hooks/useInstallPrompt";
 import { InstallGuideModal } from "../components/InstallGuideModal";
@@ -14,7 +14,7 @@ import { db } from "../firebase";
 import { PageLoading } from "./ui";
 import "./style.css";
 
-type Section = "board" | "card" | "groups" | "field";
+type Section = "board" | "card" | "groups" | "field" | "rounds" | "play" | "events";
 
 /**
  * Pull-to-refresh: pick up a new app version, let queued score writes reach
@@ -43,7 +43,22 @@ function sectionOf(rest: string): Section {
   return "board";
 }
 
-const TABS: { id: Section; to: string; label: string; Icon: typeof Trophy }[] = [
+type Tab = { id: Section; to: string; label: string; Icon: typeof Trophy };
+
+/** The everyday app: rounds, my card, and the Invitational as an event. */
+const APP_TABS: Tab[] = [
+  { id: "rounds", to: "/", label: "Rounds", Icon: Flag },
+  { id: "play", to: "/play", label: "My Card", Icon: ClipboardPen },
+  { id: "events", to: "/invitational", label: "Events", Icon: Medal },
+];
+
+function appSectionOf(pathname: string): Section {
+  if (pathname === "/play" || /^\/rounds\/[^/]+\/card\//.test(pathname)) return "play";
+  return "rounds";
+}
+
+/** Inside the Invitational (relative to its base path). */
+const TABS: Tab[] = [
   { id: "board", to: "", label: "Leaders", Icon: Trophy },
   { id: "card", to: "/my-card", label: "My Card", Icon: ClipboardPen },
   { id: "groups", to: "/groups", label: "Groups", Icon: UsersRound },
@@ -66,17 +81,20 @@ export default function Shell() {
     return refreshApp();
   };
 
-  // Tabs stay inside the event the user is looking at (/event/:id/...).
-  const match = pathname.match(/^\/event\/([^/]+)(.*)$/);
-  const base = match ? "/event/" + match[1] : "";
-  const rest = match ? match[2] : pathname;
-  const active = sectionOf(rest);
+  // Inside the Invitational the tabs stay in the event being viewed
+  // (/event/:id/...) or the newest one (/invitational/...); elsewhere the
+  // everyday app tabs show.
+  const match = pathname.match(/^\/event\/([^/]+)(.*)$/) ?? pathname.match(/^(\/invitational)(.*)$/);
+  const inEvent = !!match;
+  const base = match ? (match[1] === "/invitational" ? "/invitational" : "/event/" + match[1]) : "";
+  const tabs = inEvent ? TABS : APP_TABS;
+  const active = inEvent ? sectionOf(match[2]) : appSectionOf(pathname);
   const hideNav = pathname.startsWith("/admin") || pathname === "/login";
 
   return (
     <>
       <header className="app-header">
-        <Link to={base || "/"} className="flex min-w-0 items-center gap-2.5" aria-label="Tweet Tweet Golf home">
+        <Link to="/" className="flex min-w-0 items-center gap-2.5" aria-label="Tweet Tweet Golf home">
           <img
             src="/images/tweettweetgolf-mark.png"
             alt=""
@@ -131,10 +149,10 @@ export default function Shell() {
 
       {!hideNav && (
         <nav className="bottom-nav" aria-label="Primary">
-          {TABS.map(({ id, to, label, Icon }) => (
+          {tabs.map(({ id, to, label, Icon }) => (
             <Link
               key={id}
-              to={base + to || "/"}
+              to={inEvent ? base + to : to}
               className="bottom-nav-item"
               aria-current={active === id ? "page" : undefined}
             >

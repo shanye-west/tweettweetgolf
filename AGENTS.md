@@ -26,6 +26,26 @@ Do **not** re-export the Cup engine (`functions/src/index.ts`) wholesale; bring 
 - **Invite code:** stored in `config/club`. It has no rule, so it is server-only. Admins manage it with `getClubConfig`/`setClubInviteCode`.
 - **Profile:** players edit their own name, `handicapIndex` and GHIN number on `/profile` via `updateMyProfile`/`getMyProfile`. The handicap index is public on the player doc; the GHIN number is private.
 - **Handicaps:** admins bulk-edit indexes with `setPlayerHandicaps` from Players admin. Plus handicaps are stored as negative numbers.
+- **Invite-code throttle:** wrong invite codes are counted club-wide in `config/joinThrottle`, at most 20 per hour across all accounts and instances. Rotating the code clears the count.
+
+**Rounds (phase 2).** An `outings/{id}` doc is one day at one course.
+- **Contents:** a frozen copy of the course, `groups[]` (tee times of 1-4 players, ids `g1`, `g2`, …), `players[]` with each handicap index copied in when the player is added, `organizerIds`, and `status` (`live` or `final`).
+- **Scores:** stored in `outings/{id}/cards/{groupId}_{hole}`, using the same per-hole card pattern as the Invitational.
+  - Clients write `gross`/`pins` directly, so the offline queue carries them.
+  - The rules allow a write only from a uid in the card's `authorizedUids` (the group's linked players plus the organizers), and only while the round is `live`.
+- **Callables:** `callables/outingOps.ts` provides `saveOuting`, `setOutingStatus`, `deleteOuting` and `overrideOutingScore`.
+  - Any member can create a round; only an organizer or an admin can edit it.
+  - A group that already has scores can't change its players.
+  - Rounds are capped at 20 groups because of Firestore's 500-writes-per-transaction limit.
+- **Model:** the pure model, with standings, strokes and group validation, is `functions/src/outings/model.ts`. The UI imports it from `tweettweetgolf-ui/src/rounds/data.ts`.
+- **Pages:**
+  - `/` lists the group's rounds
+  - `/rounds/new` and `/rounds/:id/edit` create and edit a round
+  - `/rounds/:id` shows the leaderboard and tee times
+  - `/rounds/:id/card/:groupId` is the group scorecard
+  - `/play` opens my current card
+- **Invitational:** it now lives at `/invitational/*`; `/event/:id/*` is unchanged.
+- **Testing:** no emulators; the owner tests in production. Cover pure logic with vitest, check `firestore.rules` with the Firebase rules validator, and verify end to end in prod after deploying.
 
 ## Golden rules (read before doing anything)
 

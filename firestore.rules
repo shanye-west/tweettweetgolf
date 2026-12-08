@@ -30,6 +30,40 @@ service cloud.firestore {
       }
     }
 
+    // Friends-app rounds. The group's rounds are private to signed-in users;
+    // the outing doc is server-write (saveOuting et al.). Score entry is a
+    // direct client write to a hole card so the offline queue carries it:
+    // only gross/pins change, only for the card's players, never dropping a
+    // key (clearing writes null), only by a uid stamped on the card (the
+    // group's linked players + organizers), and only while the round is live.
+    match /outings/{outingId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+      match /cards/{cardId} {
+        allow read: if request.auth != null;
+        function okEntry(values, ids, n, minimum, maximum) {
+          return ids.size() <= n || values.get(ids[n], null) == null ||
+            (values[ids[n]] is int && values[ids[n]] >= minimum && values[ids[n]] <= maximum);
+        }
+        function okMap(values, ids, minimum, maximum) {
+          return values is map && values.keys().hasOnly(ids) &&
+            okEntry(values, ids, 0, minimum, maximum) && okEntry(values, ids, 1, minimum, maximum) &&
+            okEntry(values, ids, 2, minimum, maximum) && okEntry(values, ids, 3, minimum, maximum);
+        }
+        function okUpdate(old, next) {
+          return next.diff(old).affectedKeys().hasOnly(['gross','pins']) &&
+            okMap(next.gross, old.players, 1, 20) && okMap(next.pins, old.players, 0, 100000) &&
+            (old.par3 || next.pins.size() == 0) &&
+            next.gross.keys().hasAll(old.gross.keys()) && next.pins.keys().hasAll(old.pins.keys());
+        }
+        allow update: if request.auth != null &&
+          request.auth.uid in resource.data.authorizedUids &&
+          okUpdate(resource.data, request.resource.data) &&
+          get(/databases/$(database)/documents/outings/$(outingId)).data.status == 'live';
+        allow create, delete: if false;
+      }
+    }
+
     // ------------------------------------------------------------------
     // NOTE: There is intentionally NO catch-all `match /{document=**}`
     // read rule. Firestore rules are additive (OR), so a wildcard

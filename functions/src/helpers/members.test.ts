@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   inviteCodeMatches,
+  joinThrottleCheck,
+  joinThrottleRecordFailure,
   nextFreeId,
   normalizeDisplayName,
   normalizeInviteCode,
@@ -73,5 +75,25 @@ describe("invite codes", () => {
     expect(inviteCodeMatches("abc", "abc")).toBe(false);
     expect(inviteCodeMatches("BIRDIE-2027", undefined)).toBe(false);
     expect(inviteCodeMatches(undefined, undefined)).toBe(false);
+  });
+});
+
+describe("join throttle", () => {
+  const cfg = { maxFailures: 3, windowMs: 1000 };
+  it("allows with no history or an expired window", () => {
+    expect(joinThrottleCheck(undefined, 0, cfg)).toEqual({ allowed: true });
+    expect(joinThrottleCheck({ windowStart: 0, failures: 99 }, 1000, cfg)).toEqual({ allowed: true });
+  });
+  it("blocks once failures reach the cap inside the window", () => {
+    let s = joinThrottleRecordFailure(undefined, 100, cfg);
+    s = joinThrottleRecordFailure(s, 200, cfg);
+    expect(joinThrottleCheck(s, 300, cfg)).toEqual({ allowed: true });
+    s = joinThrottleRecordFailure(s, 300, cfg);
+    expect(s).toEqual({ windowStart: 100, failures: 3 });
+    expect(joinThrottleCheck(s, 400, cfg)).toEqual({ allowed: false, retryAt: 1100 });
+  });
+  it("starts a fresh window after expiry", () => {
+    const s = joinThrottleRecordFailure({ windowStart: 0, failures: 3 }, 5000, cfg);
+    expect(s).toEqual({ windowStart: 5000, failures: 1 });
   });
 });

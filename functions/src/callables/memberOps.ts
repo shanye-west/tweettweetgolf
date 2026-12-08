@@ -9,10 +9,14 @@
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import * as logger from "firebase-functions/logger";
 import { checkRateLimit } from "../rateLimit.js";
 import { requireAdmin, requirePlayer, setPlayerIdClaim } from "../helpers/adminAuth.js";
 import {
   inviteCodeMatches,
+  joinThrottleCheck,
+  joinThrottleRecordFailure,
+  type JoinThrottleState,
   nextFreeId,
   normalizeDisplayName,
   normalizeInviteCode,
@@ -23,6 +27,8 @@ import {
 
 const db = () => getFirestore();
 const clubRef = () => db().collection("config").doc("club");
+// Server-only (no rule) club-wide counter of wrong invite codes.
+const throttleRef = () => db().collection("config").doc("joinThrottle");
 
 /**
  * Join the club: the signed-in account gets its own player doc.
@@ -55,8 +61,27 @@ export const joinClub = onCall(async (request) => {
     throw new HttpsError("invalid-argument", "Handicap index must be between +10 and 54.");
   }
 
-  const club = await clubRef().get();
-  if (!inviteCodeMatches(request.data?.inviteCode, club.data()?.inviteCode)) {
+  // Check the code inside a transaction with the club-wide throttle so that
+  // concurrent guesses from many accounts/instances are all counted.
+  const verdict = await db().runTransaction(async (tx) => {
+    const [club, throttle] = await Promise.all([tx.get(clubRef()), tx.get(throttleRef())]);
+    const state = throttle.data() as JoinThrottleState | undefined;
+    const now = Date.now();
+    const gate = joinThrottleCheck(state, now);
+    if (!gate.allowed) return { ok: false as const, retryAt: gate.retryAt };
+    if (inviteCodeMatches(request.data?.inviteCode, club.data()?.inviteCode)) return { ok: true as const };
+    tx.set(throttleRef(), joinThrottleRecordFailure(state, now));
+    return { ok: false as const };
+  });
+  if (!verdict.ok) {
+    if (verdict.retryAt) {
+      const mins = Math.max(1, Math.ceil((verdict.retryAt - Date.now()) / 60000));
+      logger.warn("joinClub locked out by invite-code throttle", { uid });
+      throw new HttpsError(
+        "resource-exhausted",
+        `Joining is paused after too many wrong invite codes. Try again in ${mins} min, or ask an admin to add you.`
+      );
+    }
     throw new HttpsError("permission-denied", "That invite code isn't valid.");
   }
 
@@ -193,5 +218,7 @@ export const setClubInviteCode = onCall(async (request) => {
     throw new HttpsError("invalid-argument", "Invite code must be 6-32 letters, digits or dashes.");
   }
   await clubRef().set({ inviteCode, inviteCodeUpdatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  // A new code makes earlier guesses moot, so lift any lockout.
+  await throttleRef().delete();
   return { success: true, inviteCode };
 });

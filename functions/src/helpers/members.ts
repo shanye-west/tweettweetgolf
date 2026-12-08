@@ -68,3 +68,37 @@ export function inviteCodeMatches(given: unknown, expected: unknown): boolean {
   const e = normalizeInviteCode(expected);
   return g !== null && e !== null && g === e;
 }
+
+/**
+ * Persistent, club-wide throttle on wrong invite codes. The in-memory rate
+ * limiter is per instance and per uid, and accounts are free to create, so a
+ * guesser could rotate accounts. This caps *total* wrong guesses across all
+ * accounts and instances. Legit joiners hitting a lockout can ask an admin to
+ * link them manually.
+ */
+export interface JoinThrottleState {
+  windowStart: number; // ms epoch
+  failures: number;
+}
+export const JOIN_THROTTLE = { maxFailures: 20, windowMs: 60 * 60 * 1000 };
+
+/** Whether a join attempt may proceed, and when the lockout lifts if not. */
+export function joinThrottleCheck(
+  state: JoinThrottleState | undefined,
+  now: number,
+  cfg = JOIN_THROTTLE
+): { allowed: true } | { allowed: false; retryAt: number } {
+  if (!state || now - state.windowStart >= cfg.windowMs) return { allowed: true };
+  if (state.failures < cfg.maxFailures) return { allowed: true };
+  return { allowed: false, retryAt: state.windowStart + cfg.windowMs };
+}
+
+/** The state after one more wrong code. */
+export function joinThrottleRecordFailure(
+  state: JoinThrottleState | undefined,
+  now: number,
+  cfg = JOIN_THROTTLE
+): JoinThrottleState {
+  if (!state || now - state.windowStart >= cfg.windowMs) return { windowStart: now, failures: 1 };
+  return { windowStart: state.windowStart, failures: state.failures + 1 };
+}

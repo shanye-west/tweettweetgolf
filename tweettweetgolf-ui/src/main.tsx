@@ -25,6 +25,11 @@ const MyCard = lazyWithRecovery(() => import("./invitational/MyCard"));
 const Card = lazyWithRecovery(() => import("./invitational/Card"));
 const Login = lazyWithRecovery(() => import("./routes/Login"));
 const Profile = lazyWithRecovery(() => import("./routes/Profile"));
+const RoundsHome = lazyWithRecovery(() => import("./rounds/RoundsHome"));
+const MyRound = lazyWithRecovery(() => import("./rounds/MyRound"));
+const OutingPage = lazyWithRecovery(() => import("./rounds/OutingPage"));
+const OutingEdit = lazyWithRecovery(() => import("./rounds/OutingEdit"));
+const GroupCard = lazyWithRecovery(() => import("./rounds/GroupCard"));
 const Players = lazyWithRecovery(() => import("./routes/admin/PlayersAdmin"));
 const Courses = lazyWithRecovery(() => import("./routes/admin/CoursesAdmin"));
 const CourseEdit = lazyWithRecovery(() => import("./routes/admin/CourseEdit"));
@@ -35,10 +40,18 @@ const router = createBrowserRouter([
     element: <Shell />,
     errorElement: <ErrorBoundary />,
     children: [
-      { index: true, element: <Leaderboard /> },
-      { path: "groups", element: <Groups /> },
-      { path: "field", element: <Field /> },
-      { path: "my-card", element: <MyCard /> },
+      // Friends-app rounds
+      { index: true, element: <RoundsHome /> },
+      { path: "play", element: <MyRound /> },
+      { path: "rounds/new", element: <OutingEdit /> },
+      { path: "rounds/:outingId", element: <OutingPage /> },
+      { path: "rounds/:outingId/edit", element: <OutingEdit /> },
+      { path: "rounds/:outingId/card/:groupId", element: <GroupCard /> },
+      // The Invitational (newest event by default, or a specific /event/:id)
+      { path: "invitational", element: <Leaderboard /> },
+      { path: "invitational/groups", element: <Groups /> },
+      { path: "invitational/field", element: <Field /> },
+      { path: "invitational/my-card", element: <MyCard /> },
       { path: "event/:eventId", element: <Leaderboard /> },
       { path: "event/:eventId/groups", element: <Groups /> },
       { path: "event/:eventId/field", element: <Field /> },
@@ -66,7 +79,7 @@ const router = createBrowserRouter([
         path: "*",
         element: (
           <p>
-            Page unavailable. <Link to="/">Return to the Invitational</Link>
+            Page unavailable. <Link to="/">Back to rounds</Link>
           </p>
         ),
       },

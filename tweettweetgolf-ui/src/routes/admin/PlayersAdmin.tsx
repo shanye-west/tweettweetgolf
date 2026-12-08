@@ -214,7 +214,7 @@ export default function PlayersAdmin() {
       const r = await membersApi.setClubInviteCode({ inviteCode: newInviteCode });
       setInviteCode(r.inviteCode);
       setNewInviteCode("");
-      return "Invite code updated. Existing members aren't affected.";
+      return "Invite code updated (any join lockout is lifted). Existing members aren't affected.";
     });
   };
 
