@@ -1,12 +1,11 @@
 /**
  * Self-service membership: anyone who creates an account can join the group
  * and get a player doc, then keep their own name / handicap / GHIN up to date.
- * The very first member becomes the admin. Admins can bulk-edit handicaps.
+ * Admins can bulk-edit handicaps.
  */
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import * as logger from "firebase-functions/logger";
 import { checkRateLimit } from "../rateLimit.js";
 import { requireAdmin, requirePlayer, setPlayerIdClaim } from "../helpers/adminAuth.js";
 import {
@@ -55,13 +54,7 @@ export const joinClub = onCall(async (request) => {
   const playerId = await db().runTransaction(async (tx) => {
     // Read every candidate id up front (transactions need reads before writes).
     const candidates = Array.from({ length: 20 }, (_, i) => (i === 0 ? base : base + (i + 1)));
-    const [snaps, anyPlayer] = await Promise.all([
-      Promise.all(candidates.map((id) => tx.get(db().collection("players").doc(id)))),
-      tx.get(db().collection("players").limit(1)),
-    ]);
-    // The first member ever becomes the admin (read in the transaction, so two
-    // simultaneous first sign-ups can't both get it).
-    const founder = anyPlayer.empty;
+    const snaps = await Promise.all(candidates.map((id) => tx.get(db().collection("players").doc(id))));
     const taken = new Set(snaps.filter((s) => s.exists).map((s) => s.id));
     const id = nextFreeId(base, (c) => taken.has(c), 20);
     if (!id) throw new HttpsError("already-exists", "Couldn't pick a player id for that name. Ask an admin.");
@@ -74,9 +67,7 @@ export const joinClub = onCall(async (request) => {
         ? { handicapIndex, handicapUpdatedAt: FieldValue.serverTimestamp() }
         : {}),
       joinedAt: FieldValue.serverTimestamp(),
-      ...(founder ? { isAdmin: true } : {}),
     });
-    if (founder) logger.info("joinClub: first member joined as admin", { uid, playerId: id });
     if (email) tx.set(ref.collection("private").doc("profile"), { email }, { merge: true });
     return id;
   });

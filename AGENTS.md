@@ -22,7 +22,7 @@ The app is being turned into the group's everyday round app: individual rounds, 
 Do **not** re-export the Cup engine (`functions/src/index.ts`) wholesale; bring pieces back onto the new model.
 
 **Membership (phase 1)** lives in `functions/src/callables/memberOps.ts`. Its pure, tested validation is in `helpers/members.ts`.
-- **Joining:** the app serves one friends group, so signup is open — no invite code. A new user creates an email/password account on `/login`, then calls `joinClub` with their name. That creates their `players/{pFirstLast}` doc with `authUid` and the playerId claim; their email goes in `private/profile`. The very first player ever created becomes the admin (`isAdmin: true`). Admins can delete unwanted players from Players admin.
+- **Joining:** the app serves one friends group, so signup is open — no invite code. A new user creates an email/password account on `/login`, then calls `joinClub` with their name. That creates their `players/{pFirstLast}` doc with `authUid` and the playerId claim; their email goes in `private/profile`. New members are never admins; an admin grants it from Players admin. Admins can delete unwanted players from Players admin.
 - **Profile:** players edit their own name, `handicapIndex` and GHIN number on `/profile` via `updateMyProfile`/`getMyProfile`. The handicap index is public on the player doc; the GHIN number is private.
 - **Handicaps:** admins bulk-edit indexes with `setPlayerHandicaps` from Players admin. Plus handicaps are stored as negative numbers.
 
