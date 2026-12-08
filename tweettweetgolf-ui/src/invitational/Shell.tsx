@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { ClipboardPen, Download, Flag, LogIn, Medal, Shield, Trophy, UserRound, Users, UsersRound, WifiOff } from "lucide-react";
+import { ClipboardPen, Download, House, LogIn, Medal, Shield, Trophy, UserRound, Users, UsersRound, WifiOff } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useInstallPrompt } from "../hooks/useInstallPrompt";
 import { InstallGuideModal } from "../components/InstallGuideModal";
@@ -47,7 +47,7 @@ type Tab = { id: Section; to: string; label: string; Icon: typeof Trophy };
 
 /** The everyday app: rounds, my card, and the Invitational as an event. */
 const APP_TABS: Tab[] = [
-  { id: "rounds", to: "/", label: "Rounds", Icon: Flag },
+  { id: "rounds", to: "/", label: "Home", Icon: House },
   { id: "play", to: "/play", label: "My Card", Icon: ClipboardPen },
   { id: "events", to: "/invitational", label: "Events", Icon: Medal },
 ];

@@ -44,6 +44,25 @@ export interface Outing {
   playerIds: string[];
   status: OutingStatus;
   revision: number;
+  /**
+   * Per-player totals, kept up to date by the `onOutingCardWrite` trigger so
+   * the activity feed can render a round without reading its cards.
+   * Server-written only; absent until the first score.
+   */
+  results?: Record<string, PlayerResult>;
+}
+
+export interface PlayerResult {
+  /** Gross strokes over holes played. */
+  gross: number;
+  /** Net strokes over holes played. */
+  net: number;
+  /** Par of the holes played. */
+  par: number;
+  thru: number;
+  /** Gross birdies / eagles-or-better. */
+  birdies: number;
+  eagles: number;
 }
 
 export interface OutingCard {
@@ -216,4 +235,37 @@ export function groupThru(group: OutingGroup, cards: OutingCard[]): number {
   return cards.filter(
     (c) => c.group === group.id && group.playerIds.every((p) => c.gross?.[p] != null)
   ).length;
+}
+
+/**
+ * Results for the players of one group, from that group's cards. Every player
+ * in the group gets an entry (thru 0 when nothing is entered yet).
+ */
+export function groupResults(
+  outing: Pick<Outing, "course" | "players" | "groups">,
+  groupId: string,
+  cards: Pick<OutingCard, "group" | "hole" | "gross">[]
+): Record<string, PlayerResult> {
+  const group = outing.groups.find((g) => g.id === groupId);
+  if (!group) return {};
+  const holes = new Map(outing.course.holes.map((h) => [h.number, h]));
+  const players = new Map(outing.players.map((p) => [p.id, p]));
+  const out: Record<string, PlayerResult> = {};
+  for (const id of group.playerIds) out[id] = { gross: 0, net: 0, par: 0, thru: 0, birdies: 0, eagles: 0 };
+  for (const card of cards) {
+    const hole = holes.get(card.hole);
+    if (card.group !== groupId || !hole) continue;
+    for (const id of group.playerIds) {
+      const gross = card.gross?.[id];
+      if (gross == null) continue;
+      const r = out[id];
+      r.gross += gross;
+      r.net += gross - holeStrokes(players.get(id), outing.course, hole.hcpIndex);
+      r.par += hole.par;
+      r.thru++;
+      if (gross === hole.par - 1) r.birdies++;
+      else if (gross <= hole.par - 2) r.eagles++;
+    }
+  }
+  return out;
 }

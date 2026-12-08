@@ -35,6 +35,7 @@ Do **not** re-export the Cup engine (`functions/src/index.ts`) wholesale; bring 
   - Any member can create a round; only an organizer or an admin can edit it.
   - A group that already has scores can't change its players.
   - Rounds are capped at 20 groups because of Firestore's 500-writes-per-transaction limit.
+- **Results for the feed:** the `onOutingCardWrite` trigger (`outings/resultsTrigger.ts`) recomputes the written card's group with `groupResults()` and patches `outings/{id}.results.<playerId>` (gross, net, par, thru, birdies, eagles). The home activity feed reads only outing docs, never cards. `saveOuting` merges, so it must never overwrite `results`.
 - **Model:** the pure model, with standings, strokes and group validation, is `functions/src/outings/model.ts`. The UI imports it from `tweettweetgolf-ui/src/rounds/data.ts`.
 - **Pages:**
   - `/` lists the group's rounds

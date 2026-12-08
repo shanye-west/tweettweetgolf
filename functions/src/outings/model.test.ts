@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cardId,
   courseHandicap,
+  groupResults,
   groupThru,
   holeStrokes,
   isValidDate,
@@ -143,5 +144,28 @@ describe("scoring helpers", () => {
     const cards = [card("g1", 1, { pA: 4, pB: 5 }), card("g1", 2, { pA: 4, pB: null })];
     expect(outingStandings(o, cards, "gross").at(-1)?.id).toBe("pC");
     expect(groupThru(o.groups[0], cards)).toBe(1);
+  });
+});
+
+describe("groupResults", () => {
+  it("totals gross, net, par and counts birdies/eagles for the group only", () => {
+    const o = outing();
+    const g = o.groups.find((x) => x.playerIds.includes("pB"))!;
+    const ids = g.playerIds;
+    const card = (hole: number, gross: Record<string, number | null>) => ({ group: g.id, hole, gross });
+    const res = groupResults(o, g.id, [
+      card(1, Object.fromEntries(ids.map((id) => [id, 3]))), // par 4: birdie
+      card(4, Object.fromEntries(ids.map((id) => [id, 3]))), // par 5: eagle
+      card(2, Object.fromEntries(ids.map((id) => [id, null]))),
+      { group: "other", hole: 3, gross: Object.fromEntries(ids.map((id) => [id, 1])) },
+    ]);
+    expect(Object.keys(res).sort()).toEqual([...ids].sort());
+    const b = res.pB;
+    expect(b).toMatchObject({ gross: 6, par: 9, thru: 2, birdies: 1, eagles: 1 });
+    // pB (index 18, slope 113, rating=par) gets a stroke on hcp holes 1 and 4.
+    expect(b.net).toBe(4);
+  });
+  it("is empty for an unknown group", () => {
+    expect(groupResults(outing(), "g99", [])).toEqual({});
   });
 });
