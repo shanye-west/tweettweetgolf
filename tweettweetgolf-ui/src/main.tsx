@@ -12,20 +12,19 @@ import { AuthProvider } from "./contexts/AuthContext";
 import { LayoutProvider } from "./contexts/LayoutContext";
 import { ToastProvider } from "./contexts/ToastContext";
 import Shell from "./invitational/Shell";
-import Leaderboard from "./invitational/Leaderboard";
 import ErrorBoundary from "./components/ErrorBoundary";
 import RequireAdmin from "./components/RequireAdmin";
-import { Link, Outlet } from "react-router-dom";
+import { Link, Navigate, Outlet } from "react-router-dom";
 
-const Admin = lazyWithRecovery(() => import("./invitational/Admin"));
-const Field = lazyWithRecovery(() => import("./invitational/Field"));
-const Groups = lazyWithRecovery(() => import("./invitational/Groups"));
-const MyCard = lazyWithRecovery(() => import("./invitational/MyCard"));
-const Card = lazyWithRecovery(() => import("./invitational/Card"));
+const AdminHome = lazyWithRecovery(() => import("./routes/admin/AdminHome"));
 const Login = lazyWithRecovery(() => import("./routes/Login"));
 const Profile = lazyWithRecovery(() => import("./routes/Profile"));
 const RoundsHome = lazyWithRecovery(() => import("./rounds/RoundsHome"));
 const MyRound = lazyWithRecovery(() => import("./rounds/MyRound"));
+const MyRounds = lazyWithRecovery(() => import("./rounds/MyRounds"));
+const FriendsPage = lazyWithRecovery(() => import("./rounds/FriendsPage"));
+const FriendProfilePage = lazyWithRecovery(() => import("./rounds/PlayerProfile"));
+const MePage = lazyWithRecovery(() => import("./rounds/MePage"));
 const OutingPage = lazyWithRecovery(() => import("./rounds/OutingPage"));
 const OutingEdit = lazyWithRecovery(() => import("./rounds/OutingEdit"));
 const GroupCard = lazyWithRecovery(() => import("./rounds/GroupCard"));
@@ -39,26 +38,20 @@ const router = createBrowserRouter([
     element: <Shell />,
     errorElement: <ErrorBoundary />,
     children: [
-      // Friends-app rounds
+      // Tabs: Home, Rounds, Play, Friends, Me
       { index: true, element: <RoundsHome /> },
+      { path: "rounds", element: <MyRounds /> },
       { path: "play", element: <MyRound /> },
+      { path: "friends", element: <FriendsPage /> },
+      { path: "friends/:playerId", element: <FriendProfilePage /> },
+      { path: "me", element: <MePage /> },
+      { path: "me/edit", element: <Profile /> },
       { path: "rounds/new", element: <OutingEdit /> },
       { path: "rounds/:outingId", element: <OutingPage /> },
       { path: "rounds/:outingId/edit", element: <OutingEdit /> },
       { path: "rounds/:outingId/card/:groupId", element: <GroupCard /> },
-      // The Invitational (newest event by default, or a specific /event/:id)
-      { path: "invitational", element: <Leaderboard /> },
-      { path: "invitational/groups", element: <Groups /> },
-      { path: "invitational/field", element: <Field /> },
-      { path: "invitational/my-card", element: <MyCard /> },
-      { path: "event/:eventId", element: <Leaderboard /> },
-      { path: "event/:eventId/groups", element: <Groups /> },
-      { path: "event/:eventId/field", element: <Field /> },
-      { path: "event/:eventId/my-card", element: <MyCard /> },
-      { path: "event/:eventId/player/:playerId", element: <Field /> },
-      { path: "event/:eventId/card/:day/:group", element: <Card /> },
       { path: "login", element: <Login /> },
-      { path: "profile", element: <Profile /> },
+      { path: "profile", element: <Navigate to="/me/edit" replace /> },
       {
         path: "admin",
         element: (
@@ -67,8 +60,7 @@ const router = createBrowserRouter([
           </RequireAdmin>
         ),
         children: [
-          { index: true, element: <Admin /> },
-          { path: "event/:eventId", element: <Admin /> },
+          { index: true, element: <AdminHome /> },
           { path: "players", element: <Players /> },
           { path: "courses", element: <Courses /> },
           { path: "courses/:courseId", element: <CourseEdit /> },
@@ -78,7 +70,7 @@ const router = createBrowserRouter([
         path: "*",
         element: (
           <p>
-            Page unavailable. <Link to="/">Back to rounds</Link>
+            Page unavailable. <Link to="/">Back home</Link>
           </p>
         ),
       },

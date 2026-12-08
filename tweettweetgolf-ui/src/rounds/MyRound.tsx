@@ -1,11 +1,10 @@
 import { Link, Navigate } from "react-router-dom";
-import { ClipboardPen } from "lucide-react";
+import { ChevronRight, Flag, Plus } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
-import { Empty, PageLoading } from "../invitational/ui";
-import { btnPrimaryCls } from "../invitational/helpers";
-import { todayIso, useOutings } from "./data";
+import { Empty, PageLoading, SectionTitle } from "../invitational/ui";
+import { formatDate, formatTeeTime, todayIso, useOutings } from "./data";
 
-/** "My card": jump straight to my group's card in today's (or the latest live) round. */
+/** /play — keep score in a round you're in today, or start a new one. */
 export default function MyRound() {
   const { player, loading: authLoading } = useAuth();
   const { outings, loading } = useOutings();
@@ -13,21 +12,60 @@ export default function MyRound() {
   if (!player) return <Navigate to="/login" state={{ from: "/play" }} replace />;
 
   const today = todayIso();
-  const mine = outings.filter((o) => o.status === "live" && o.playerIds.includes(player.id));
-  const pick = mine.find((o) => o.date === today) ?? mine.find((o) => o.date <= today);
-  const group = pick?.groups.find((g) => g.playerIds.includes(player.id));
-  if (pick && group) return <Navigate replace to={`/rounds/${pick.id}/card/${group.id}`} />;
+  const live = outings
+    .filter((o) => o.status === "live" && o.playerIds.includes(player.id) && o.date <= today)
+    .sort((a, b) => b.date.localeCompare(a.date));
 
   return (
-    <div className="px-4 py-8">
-      <Empty title="You're not in a live round" icon={<ClipboardPen className="h-6 w-6" />}>
-        Start one, or ask whoever set up today's round to add you.
-        <div className="mt-4">
-          <Link to="/rounds/new" className={btnPrimaryCls}>
-            New round
-          </Link>
+    <div className="px-4 py-4">
+      <h1 className="font-display text-2xl font-extrabold text-[var(--brand-primary)]">Play</h1>
+
+      {live.length > 0 && <SectionTitle>Keep score</SectionTitle>}
+      <div className="space-y-2">
+        {live.map((o) => {
+          const group = o.groups.find((g) => g.playerIds.includes(player.id))!;
+          const thru = o.results?.[player.id]?.thru ?? 0;
+          return (
+            <Link
+              key={o.id}
+              to={`/rounds/${o.id}/card/${group.id}`}
+              className="flex items-center gap-3 rounded-2xl bg-[var(--brand-secondary)] p-4 text-white shadow-md"
+            >
+              <Flag className="h-5 w-5 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-display text-lg font-extrabold leading-tight">{o.course.name}</div>
+                <div className="truncate text-sm text-white/80">
+                  {o.date === today ? "Today" : formatDate(o.date)}
+                  {group.teeTime ? ` · ${formatTeeTime(group.teeTime)}` : ""}
+                  {thru ? ` · thru ${thru}` : " · not started"}
+                </div>
+              </div>
+              <ChevronRight className="h-5 w-5 shrink-0" />
+            </Link>
+          );
+        })}
+      </div>
+
+      <SectionTitle>Start a round</SectionTitle>
+      <Link
+        to="/rounds/new"
+        className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-[var(--brand-primary)]/25 bg-card p-4"
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--brand-gold)] text-[var(--brand-primary)]">
+          <Plus className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="font-semibold">New round</div>
+          <div className="text-sm text-muted-foreground">Pick a course, add your group and tee times</div>
         </div>
-      </Empty>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+      </Link>
+
+      {live.length === 0 && (
+        <div className="mt-6">
+          <Empty title="You're not in a round today">Start one above, or ask whoever set up today's round to add you.</Empty>
+        </div>
+      )}
     </div>
   );
 }

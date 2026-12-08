@@ -1,12 +1,9 @@
 import { Suspense } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { BrandMark, Wordmark } from "../components/BrandMark";
-import { ClipboardPen, Download, House, LogIn, Medal, Shield, Trophy, UserRound, Users, UsersRound, WifiOff } from "lucide-react";
+import { Flag, History, House, LogIn, UserRound, Users, WifiOff } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
-import { useInstallPrompt } from "../hooks/useInstallPrompt";
-import { InstallGuideModal } from "../components/InstallGuideModal";
 import { useOnlineStatusWithHistory } from "../hooks/useOnlineStatus";
-import { isStandalone } from "../messaging";
 import PullToRefresh from "../components/PullToRefresh";
 import { useToast } from "../contexts/ToastContext";
 import { FLUSH_SAVES_EVENT } from "../hooks/useVisibilityFlush";
@@ -14,8 +11,6 @@ import { waitForPendingWrites } from "firebase/firestore";
 import { db } from "../firebase";
 import { PageLoading } from "./ui";
 import "./style.css";
-
-type Section = "board" | "card" | "groups" | "field" | "rounds" | "play" | "events";
 
 /**
  * Pull-to-refresh: pick up a new app version, let queued score writes reach
@@ -37,38 +32,28 @@ async function refreshApp() {
   window.location.reload();
 }
 
-function sectionOf(rest: string): Section {
-  if (rest.startsWith("/my-card") || rest.startsWith("/card/")) return "card";
-  if (rest.startsWith("/groups")) return "groups";
-  if (rest.startsWith("/field") || rest.startsWith("/player/")) return "field";
-  return "board";
-}
+type Section = "home" | "rounds" | "play" | "friends" | "me";
+type Tab = { id: Section; to: string; label: string; Icon: typeof House };
 
-type Tab = { id: Section; to: string; label: string; Icon: typeof Trophy };
-
-/** The everyday app: rounds, my card, and the Invitational as an event. */
-const APP_TABS: Tab[] = [
-  { id: "rounds", to: "/", label: "Home", Icon: House },
-  { id: "play", to: "/play", label: "My Card", Icon: ClipboardPen },
-  { id: "events", to: "/invitational", label: "Events", Icon: Medal },
-];
-
-function appSectionOf(pathname: string): Section {
-  if (pathname === "/play" || /^\/rounds\/[^/]+\/card\//.test(pathname)) return "play";
-  return "rounds";
-}
-
-/** Inside the Invitational (relative to its base path). */
+/** Everything is from your point of view: your feed, rounds, card, friends, profile. */
 const TABS: Tab[] = [
-  { id: "board", to: "", label: "Leaders", Icon: Trophy },
-  { id: "card", to: "/my-card", label: "My Card", Icon: ClipboardPen },
-  { id: "groups", to: "/groups", label: "Groups", Icon: UsersRound },
-  { id: "field", to: "/field", label: "Field", Icon: Users },
+  { id: "home", to: "/", label: "Home", Icon: House },
+  { id: "rounds", to: "/rounds", label: "Rounds", Icon: History },
+  { id: "play", to: "/play", label: "Play", Icon: Flag },
+  { id: "friends", to: "/friends", label: "Friends", Icon: Users },
+  { id: "me", to: "/me", label: "Me", Icon: UserRound },
 ];
+
+function sectionOf(pathname: string): Section {
+  if (pathname === "/play" || /^\/rounds\/[^/]+\/card\//.test(pathname)) return "play";
+  if (pathname.startsWith("/rounds")) return "rounds";
+  if (pathname.startsWith("/friends")) return "friends";
+  if (pathname.startsWith("/me")) return "me";
+  return "home";
+}
 
 export default function Shell() {
   const { player, user, loading } = useAuth();
-  const { guideOpen, openGuide, closeGuide } = useInstallPrompt();
   const { isOnline } = useOnlineStatusWithHistory();
   const { pathname } = useLocation();
   const { showToast } = useToast();
@@ -82,14 +67,7 @@ export default function Shell() {
     return refreshApp();
   };
 
-  // Inside the Invitational the tabs stay in the event being viewed
-  // (/event/:id/...) or the newest one (/invitational/...); elsewhere the
-  // everyday app tabs show.
-  const match = pathname.match(/^\/event\/([^/]+)(.*)$/) ?? pathname.match(/^(\/invitational)(.*)$/);
-  const inEvent = !!match;
-  const base = match ? (match[1] === "/invitational" ? "/invitational" : "/event/" + match[1]) : "";
-  const tabs = inEvent ? TABS : APP_TABS;
-  const active = inEvent ? sectionOf(match[2]) : appSectionOf(pathname);
+  const active = sectionOf(pathname);
   const hideNav = pathname.startsWith("/admin") || pathname === "/login";
 
   return (
@@ -99,31 +77,11 @@ export default function Shell() {
           <BrandMark className="h-9 w-9 shrink-0 rounded-[10px] ring-1 ring-white/15" />
           <Wordmark className="truncate text-lg" />
         </Link>
-        <div className="flex items-center gap-1">
-          {!isStandalone() && (
-            <button onClick={openGuide} className="inv-icon-btn" aria-label="Install app">
-              <Download className="h-5 w-5" />
-            </button>
-          )}
-          {player?.isAdmin && (
-            <Link to="/admin" className="inv-icon-btn" aria-label="Admin">
-              <Shield className="h-5 w-5" />
-            </Link>
-          )}
-          {player ? (
-            <Link to="/profile" className="inv-icon-btn" aria-label="My profile">
-              <UserRound className="h-5 w-5" />
-            </Link>
-          ) : user && !loading ? (
-            <Link to="/login" className="inv-signin">
-              <LogIn className="h-4 w-4" /> Finish joining
-            </Link>
-          ) : (
-            <Link to="/login" className="inv-signin">
-              <LogIn className="h-4 w-4" /> Sign in
-            </Link>
-          )}
-        </div>
+        {!player && !loading && (
+          <Link to="/login" className="inv-signin">
+            <LogIn className="h-4 w-4" /> {user ? "Finish joining" : "Sign in"}
+          </Link>
+        )}
       </header>
       <div className="app-header-spacer" />
 
@@ -144,20 +102,23 @@ export default function Shell() {
 
       {!hideNav && (
         <nav className="bottom-nav" aria-label="Primary">
-          {tabs.map(({ id, to, label, Icon }) => (
-            <Link
-              key={id}
-              to={inEvent ? base + to : to}
-              className="bottom-nav-item"
-              aria-current={active === id ? "page" : undefined}
-            >
-              <Icon className="h-5 w-5" strokeWidth={active === id ? 2.5 : 2} />
-              {label}
-            </Link>
-          ))}
+          {TABS.map(({ id, to, label, Icon }) =>
+            id === "play" ? (
+              <Link key={id} to={to} className="bottom-nav-play" aria-current={active === id ? "page" : undefined}>
+                <span className="bottom-nav-play-btn">
+                  <Icon className="h-6 w-6" strokeWidth={2.5} />
+                </span>
+                {label}
+              </Link>
+            ) : (
+              <Link key={id} to={to} className="bottom-nav-item" aria-current={active === id ? "page" : undefined}>
+                <Icon className="h-5 w-5" strokeWidth={active === id ? 2.5 : 2} />
+                {label}
+              </Link>
+            ),
+          )}
         </nav>
       )}
-      <InstallGuideModal isOpen={guideOpen} onClose={closeGuide} />
     </>
   );
 }

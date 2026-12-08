@@ -1,32 +1,33 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { ChevronLeft } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { Button } from "../components/ui/button";
 import { inputClass } from "../components/admin/inputStyles";
-import { Panel, PageLoading, SectionTitle } from "../invitational/ui";
+import { Panel, PageLoading } from "../invitational/ui";
 import { formatIndex, membersApi, parseIndexInput } from "../api/members";
 import { getErrorMessage } from "../api/errors";
 import { toDateOrNull } from "../utils";
 import type { PlayerDoc } from "../types";
 
-/** Your own profile: name, handicap index and GHIN number. */
+/** /me/edit — your name, handicap index and GHIN number. */
 export default function Profile() {
   const { user, player, loading } = useAuth();
   if (loading) return <PageLoading />;
-  if (!user || !player) return <Navigate to="/login" state={{ from: "/profile" }} replace />;
+  if (!user || !player) return <Navigate to="/login" state={{ from: "/me/edit" }} replace />;
   // Keyed so the form re-seeds if a different player signs in.
-  return <ProfileForm key={player.id} player={player} email={user.email} />;
+  return <ProfileForm key={player.id} player={player} />;
 }
 
-function ProfileForm({ player, email }: { player: PlayerDoc; email: string | null }) {
-  const { refreshPlayer, logout } = useAuth();
+function ProfileForm({ player }: { player: PlayerDoc }) {
+  const { refreshPlayer } = useAuth();
+  const navigate = useNavigate();
   const [name, setName] = useState(player.displayName ?? "");
   const [index, setIndex] = useState(player.handicapIndex == null ? "" : formatIndex(player.handicapIndex));
   const [ghin, setGhin] = useState("");
   const [loadedGhin, setLoadedGhin] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     membersApi
@@ -43,7 +44,6 @@ function ProfileForm({ player, email }: { player: PlayerDoc; email: string | nul
   async function save(e: FormEvent) {
     e.preventDefault();
     setError("");
-    setSaved(false);
     const parsed = parseIndexInput(index);
     if (parsed === undefined) {
       setError("Handicap index should look like 12.4 (or +1.2 for a plus handicap).");
@@ -58,7 +58,7 @@ function ProfileForm({ player, email }: { player: PlayerDoc; email: string | nul
       });
       setLoadedGhin(ghin.trim());
       await refreshPlayer();
-      setSaved(true);
+      navigate("/me");
     } catch (err) {
       setError(getErrorMessage(err, "Couldn't save your profile"));
     } finally {
@@ -67,8 +67,11 @@ function ProfileForm({ player, email }: { player: PlayerDoc; email: string | nul
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 pb-8">
-      <SectionTitle>My profile</SectionTitle>
+    <div className="mx-auto max-w-md px-4 py-4">
+      <Link to="/me" className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground">
+        <ChevronLeft className="h-4 w-4" /> Me
+      </Link>
+      <h1 className="mb-4 mt-1 font-display text-2xl font-extrabold text-[var(--brand-primary)]">Edit profile</h1>
       <Panel className="p-5">
         <form onSubmit={save} className="space-y-4">
           <div className="space-y-1.5">
@@ -103,23 +106,11 @@ function ProfileForm({ player, email }: { player: PlayerDoc; email: string | nul
             <p className="text-xs text-muted-foreground">Private — only you and admins can see it.</p>
           </div>
           {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-          {saved && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">Saved.</p>}
           <Button type="submit" className="w-full" disabled={busy}>
-            {busy ? "Saving…" : "Save"}
+            {busy ? "Saving…" : "Save changes"}
           </Button>
         </form>
       </Panel>
-      <p className="mt-4 text-center text-xs text-muted-foreground">Signed in as {email}</p>
-      <Button
-        type="button"
-        variant="ghost"
-        className="mt-2 w-full"
-        onClick={() => {
-          if (confirm("Sign out? You'll need to sign back in to enter scores.")) void logout();
-        }}
-      >
-        Sign out
-      </Button>
     </div>
   );
 }

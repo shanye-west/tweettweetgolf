@@ -339,6 +339,25 @@
     transform: translateX(-50%);
   }
 
+  /* Centre "Play" tab: a raised finch-yellow button that sits above the bar. */
+  .bottom-nav-play {
+    @apply flex flex-1 flex-col items-center justify-end gap-0.5 pb-1.5
+           text-[0.7rem] font-semibold text-muted-foreground;
+  }
+  .bottom-nav-play[aria-current="page"] {
+    color: var(--brand-primary);
+  }
+  .bottom-nav-play-btn {
+    @apply flex h-12 w-12 items-center justify-center rounded-full;
+    margin-top: -1.25rem;
+    background: var(--brand-gold);
+    color: var(--brand-primary);
+    box-shadow: 0 0 0 4px hsl(var(--card)), 0 6px 16px rgba(16, 36, 58, 0.25);
+  }
+  .bottom-nav-play:active .bottom-nav-play-btn {
+    transform: scale(0.95);
+  }
+
   /* Sticky Header - extends into safe area (notch area) on mobile */
   .app-header {
     /* FIXED, not sticky. A sticky header scrolls with the page, so iOS's

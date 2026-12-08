@@ -4,6 +4,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { cn } from "../lib/utils";
 import { Empty, PageLoading } from "../invitational/ui";
 import { btnPrimaryCls, formatToPar, toParClass } from "../invitational/helpers";
+import { Avatar } from "./Avatar";
 import { formatDate, formatTeeTime, todayIso, useOutings, type OutingWithId, type PlayerResult } from "./data";
 
 /** "Today", "Yesterday", or "Sat, Dec 6". */
@@ -13,30 +14,6 @@ function dayLabel(iso: string, today: string) {
   d.setDate(d.getDate() - 1);
   if (iso === todayIso(d)) return "Yesterday";
   return formatDate(iso);
-}
-
-const AVATAR_TONES = [
-  "bg-emerald-100 text-emerald-900",
-  "bg-amber-100 text-amber-900",
-  "bg-sky-100 text-sky-900",
-  "bg-rose-100 text-rose-900",
-  "bg-violet-100 text-violet-900",
-  "bg-lime-100 text-lime-900",
-];
-
-function Avatar({ id, name }: { id: string; name: string }) {
-  const initials = name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("");
-  const tone = AVATAR_TONES[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % AVATAR_TONES.length];
-  return (
-    <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold", tone)}>
-      {initials || "?"}
-    </span>
-  );
 }
 
 type Row = { id: string; name: string; r: PlayerResult };

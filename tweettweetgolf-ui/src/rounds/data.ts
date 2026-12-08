@@ -33,8 +33,12 @@ export const outingsApi = {
   >("overrideOutingScore"),
 };
 
-/** The group's most recent rounds, newest first (a friends group is small, so no per-player index). */
-export function useOutings(max = 40) {
+/**
+ * The group's most recent rounds, newest first. Every page uses the same
+ * default query, so the SDK shares one listener. A friends group is small, so
+ * per-player views filter this client-side instead of needing an index.
+ */
+export function useOutings(max = 100) {
   const [state, setState] = useState<{ outings: OutingWithId[]; loading: boolean; error: string }>({
     outings: [],
     loading: true,
