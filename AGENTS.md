@@ -28,6 +28,15 @@ Do **not** re-export the Cup engine (`functions/src/index.ts`) wholesale; bring 
 
 **Navigation (everything from "your" point of view, TheGrint-style).** Bottom tabs in `invitational/Shell.tsx`: Home `/` (activity feed), Rounds `/rounds` (your rounds: playing now, upcoming, history), Play `/play` (raised centre button: keep score or start a round), Friends `/friends` (the group; `/friends/:id` is a profile), Me `/me` (your profile plus settings; `/me/edit` edits it; Admin is reached from here). Profiles and stats come from `rounds/stats.ts` over the shared `useOutings()` list, filtered client-side. The Invitational pages are no longer routed (no "Events"); their code stays for the team-events phase.
 
+**Native iOS app (Capacitor 7).** `tweettweetgolf-ui/ios/` wraps the same built web app (`dist/`) in a native shell. It uses Swift Package Manager, so no CocoaPods; the project was unpacked from Capacitor's SPM template because `cap add ios --packagemanager SPM` in 7.x lowercases the flag and demands CocoaPods anyway.
+- **Commands:** `npm run ios:sync` builds and copies into `ios/`; `npm run ios` also opens Xcode. Bundle id: `com.tweettweetgolf.app` (`capacitor.config.ts` and the Xcode project).
+- **Native-only behaviour, via `isNativeApp()` in `src/native.ts`:**
+  - Auth uses `initializeAuth` with IndexedDB persistence instead of `getAuth`, which can hang in WKWebView.
+  - No service worker; the app updates when a new build is installed.
+  - Web push is off. Native push needs APNs, which needs a paid Apple developer account.
+  - Install prompts are hidden.
+- **PWA unaffected:** the PWA on Hosting is unaffected and still the primary distribution. Android (`cap add android`) is planned later.
+
 **Rounds (phase 2).** An `outings/{id}` doc is one day at one course.
 - **Contents:** a frozen copy of the course, `groups[]` (tee times of 1-4 players, ids `g1`, `g2`, …), `players[]` with each handicap index copied in when the player is added, `organizerIds`, and `status` (`live` or `final`).
 - **Scores:** stored in `outings/{id}/cards/{groupId}_{hole}`, using the same per-hole card pattern as the Invitational.

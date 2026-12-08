@@ -12,6 +12,7 @@
  * token in localStorage only so disablePush can tell the server which one to drop.
  */
 
+import { isNativeApp } from "./native";
 import {
   getMessaging,
   getToken,
@@ -58,6 +59,8 @@ export function isIOS(): boolean {
 
 export function isStandalone(): boolean {
   if (typeof window === "undefined") return false;
+  // The native app is already "installed" — never show Add-to-Home-Screen help.
+  if (isNativeApp()) return true;
   return (
     window.matchMedia?.("(display-mode: standalone)").matches ||
     // iOS Safari exposes navigator.standalone for home-screen apps.
@@ -91,6 +94,9 @@ export function iosBrowser(): IosBrowser {
  */
 export function pushSupport(): PushSupport {
   if (typeof window === "undefined") return "unsupported";
+  // Web push doesn't exist in the iOS WebView; native push needs a paid
+  // Apple developer account (APNs), so it's off in the app for now.
+  if (isNativeApp()) return "unsupported";
   const ios = isIOS();
   if (ios && !isStandalone()) return "ios-needs-install";
   if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {

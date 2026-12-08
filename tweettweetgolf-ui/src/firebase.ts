@@ -2,8 +2,9 @@ import firebaseConfig from "./firebase-config.json";
 import { initializeApp } from "firebase/app";
 import { connectFirestoreEmulator, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions } from "firebase/functions";
-import { 
-  connectAuthEmulator, getAuth,
+import { isNativeApp } from "./native";
+import {
+  connectAuthEmulator, getAuth, initializeAuth, indexedDBLocalPersistence,
   setPersistence,
   browserLocalPersistence,
   signInWithEmailAndPassword,
@@ -20,7 +21,11 @@ export const app = initializeApp(useEmulators
   ? { ...firebaseConfig, projectId: "demo-tweettweetgolf-invitational", apiKey: "demo-key", authDomain: "localhost" }
   : firebaseConfig);
 
-export const auth = getAuth(app);
+// In the native app, getAuth() can stall on iOS's WebView because it loads the
+// popup/redirect helper iframe; email/password sign-in doesn't need it.
+export const auth = isNativeApp()
+  ? initializeAuth(app, { persistence: indexedDBLocalPersistence })
+  : getAuth(app);
 export const functions = getFunctions(app);
 
 // Initialize Firestore with modern persistence API

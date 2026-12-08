@@ -6,6 +6,8 @@ import { registerSW } from "virtual:pwa-register";
 import "@fontsource-variable/archivo/wdth.css";
 import "./index.css";
 import "./firebase";
+import { isNativeApp } from "./native";
+import { StatusBar, Style } from "@capacitor/status-bar";
 import { recoverFromStaleChunk } from "./utils/swRecovery";
 import { lazyWithRecovery } from "./utils/lazyWithRecovery";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -80,7 +82,9 @@ const router = createBrowserRouter([
 
 // Updates activate automatically, but never force-refresh the user's page.
 // Workbox can report external activations too; these must not cause reload loops.
-registerSW({
+// The native app ships its files inside the app, so it has no service worker:
+// it updates when a new build is installed.
+if (!isNativeApp()) registerSW({
   immediate: true,
   onNeedReload: markAppUpdateAvailable,
   onRegisteredSW(_swUrl, registration) {
@@ -104,6 +108,9 @@ registerSW({
     }
   },
 });
+
+// Light status-bar text over the navy header in the native app.
+if (isNativeApp()) void StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
 
 // Share the route recovery guard so concurrent chunk failures cannot reload
 // indefinitely. Let the failed import reach the error boundary after the retry.
