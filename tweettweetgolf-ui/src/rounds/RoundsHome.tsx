@@ -51,7 +51,7 @@ function scoredRows(outing: OutingWithId): Row[] {
 
 function Highlights({ rows }: { rows: Row[] }) {
   const finished = rows.filter((x) => x.r.thru === 18);
-  const lowGross = finished.length ? finished.reduce((a, b) => (b.r.gross < a.r.gross ? b : a)) : undefined;
+  const lowGross = finished.length > 1 ? finished.reduce((a, b) => (b.r.gross < a.r.gross ? b : a)) : undefined;
   const birdies = rows.reduce((n, x) => n + x.r.birdies, 0);
   const eagles = rows.reduce((n, x) => n + x.r.eagles, 0);
   const chips: string[] = [];
@@ -78,7 +78,7 @@ function PlayerLine({ row, me, place, live }: { row: Row; me?: string; place: nu
       <Avatar id={row.id} name={row.name} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-semibold">
-          {place === 1 && <span className="mr-1 text-[var(--brand-gold-dark)]">★</span>}
+          {place === 1 && <span className="mr-1 text-[var(--brand-gold)] [text-shadow:0_0_1px_var(--brand-gold-dark)]">★</span>}
           {row.name}
         </div>
         <div className="text-xs text-muted-foreground">
@@ -88,7 +88,7 @@ function PlayerLine({ row, me, place, live }: { row: Row; me?: string; place: nu
         </div>
       </div>
       <div className="text-right">
-        <div className="text-lg font-bold leading-none tabular-nums">{r.gross}</div>
+        <div className="font-display text-xl font-extrabold leading-none tabular-nums">{r.gross}</div>
         <div className={cn("mt-0.5 text-[0.7rem] font-semibold tabular-nums", toParClass(netDiff))}>
           net {formatToPar(netDiff)}
         </div>
@@ -105,14 +105,19 @@ function FeedPost({ outing, me, today }: { outing: OutingWithId; me?: string; to
   const shown = rows.slice(0, 6);
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
+    <article
+      className={cn(
+        "overflow-hidden rounded-2xl bg-card",
+        live ? "border-2 border-[var(--brand-secondary)] shadow-md" : "border border-border/70",
+      )}
+    >
       <Link to={"/rounds/" + outing.id} className="block">
         <header className="flex items-start gap-3 px-4 pb-2 pt-3">
           <div className="min-w-0 flex-1">
             <div className="text-xs font-medium text-muted-foreground">
               {dayLabel(outing.date, today)} · {outing.players.length} player{outing.players.length === 1 ? "" : "s"}
             </div>
-            <h3 className="truncate font-display text-lg font-bold leading-tight text-[var(--brand-primary)]">
+            <h3 className="truncate font-display text-lg font-extrabold leading-tight text-[var(--brand-primary)]">
               {customName ? outing.name : outing.course.name}
             </h3>
             <div className="flex items-center gap-1 truncate text-xs text-muted-foreground">
@@ -122,12 +127,12 @@ function FeedPost({ outing, me, today }: { outing: OutingWithId; me?: string; to
             </div>
           </div>
           {live ? (
-            <span className="flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-[0.65rem] font-bold uppercase text-emerald-800">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-600" />
+            <span className="flex items-center gap-1.5 rounded-full bg-[var(--brand-secondary)] px-2.5 py-1 text-xs font-bold text-white">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white motion-reduce:animate-none" />
               Live
             </span>
           ) : (
-            <span className="rounded-full bg-muted px-2.5 py-1 text-[0.65rem] font-bold uppercase text-muted-foreground">Final</span>
+            <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">Final</span>
           )}
         </header>
 
@@ -167,7 +172,7 @@ function FeedPost({ outing, me, today }: { outing: OutingWithId; me?: string; to
       {live && myGroup && (
         <Link
           to={`/rounds/${outing.id}/card/${myGroup.id}`}
-          className="flex items-center justify-between border-t border-border/50 bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-white"
+          className="flex items-center justify-between bg-[var(--brand-secondary)] px-4 py-2.5 text-sm font-semibold text-white"
         >
           <span className="flex items-center gap-2">
             <Flag className="h-4 w-4" /> Keep score
@@ -209,7 +214,7 @@ export default function RoundsHome() {
   return (
     <div className="space-y-3 px-4 py-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-xl font-bold text-[var(--brand-primary)]">Activity</h1>
+        <h1 className="font-display text-2xl font-extrabold text-[var(--brand-primary)]">Activity</h1>
         <Link to="/rounds/new" className={btnPrimaryCls + " py-2"}>
           <Plus className="h-4 w-4" /> New round
         </Link>

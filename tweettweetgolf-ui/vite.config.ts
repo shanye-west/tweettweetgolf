@@ -92,16 +92,16 @@ export default defineConfig({
       manifest: {
         name: 'Tweet Tweet Golf',
         short_name: 'Tweet Tweet Golf',
-        description: 'Live scoring for the Tweet Tweet Golf',
+        description: 'Rounds, scores and games for our golf group',
         id: '/',
         lang: 'en',
         categories: ['sports'],
-        theme_color: '#0e3610', // forest green — matches the header
-        // Header green, not the page cream: in the installed iPhone app this is
+        theme_color: '#10243A', // ink navy — matches the header
+        // Header ink, not the page sky: in the installed iPhone app this is
         // (we believe) the colour iOS shows in the gap when the page bounces
         // past the top — it was the light grey band above the header. iOS reads
         // the manifest at install, so existing installs keep the old colour.
-        background_color: '#0e3610',
+        background_color: '#10243A',
         display: 'standalone', // Hides browser UI
         orientation: 'portrait', // mobile-only scoring app; scorecard scrolls horizontally in portrait
         scope: '/',

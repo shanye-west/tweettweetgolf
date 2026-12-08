@@ -67,8 +67,8 @@ export default function OutingPage() {
         </div>
         <span
           className={cn(
-            "shrink-0 rounded-full px-2.5 py-1 text-xs font-bold uppercase",
-            live ? "bg-emerald-100 text-emerald-800" : "bg-muted text-muted-foreground",
+            "shrink-0 rounded-full px-2.5 py-1 text-xs font-bold",
+            live ? "bg-[var(--brand-secondary)] text-white" : "bg-muted text-muted-foreground",
           )}
         >
           {live ? "Live" : "Final"}
@@ -103,7 +103,7 @@ export default function OutingPage() {
           </div>
         }
       >
-        LEADERBOARD
+        Leaderboard
       </SectionTitle>
       <Panel>
         <ol className="divide-y divide-border/60">
@@ -126,7 +126,7 @@ export default function OutingPage() {
         </ol>
       </Panel>
 
-      <SectionTitle>TEE TIMES</SectionTitle>
+      <SectionTitle>Tee times</SectionTitle>
       <div className="space-y-2">
         {outing.groups.map((g) => {
           const thru = groupThru(g, cards);
@@ -149,7 +149,7 @@ export default function OutingPage() {
 
       {canManage && (
         <>
-          <SectionTitle>ORGANIZER</SectionTitle>
+          <SectionTitle>Organizer</SectionTitle>
           {actionError && <p role="alert" className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{actionError}</p>}
           <div className="grid grid-cols-2 gap-2">
             {live && (

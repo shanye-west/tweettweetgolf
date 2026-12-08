@@ -68,7 +68,7 @@ function ProfileForm({ player, email }: { player: PlayerDoc; email: string | nul
 
   return (
     <div className="mx-auto max-w-md px-4 pb-8">
-      <SectionTitle>MY PROFILE</SectionTitle>
+      <SectionTitle>My profile</SectionTitle>
       <Panel className="p-5">
         <form onSubmit={save} className="space-y-4">
           <div className="space-y-1.5">

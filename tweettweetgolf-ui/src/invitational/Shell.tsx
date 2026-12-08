@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
+import { BrandMark, Wordmark } from "../components/BrandMark";
 import { ClipboardPen, Download, House, LogIn, Medal, Shield, Trophy, UserRound, Users, UsersRound, WifiOff } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useInstallPrompt } from "../hooks/useInstallPrompt";
@@ -95,14 +96,8 @@ export default function Shell() {
     <>
       <header className="app-header">
         <Link to="/" className="flex min-w-0 items-center gap-2.5" aria-label="Tweet Tweet Golf home">
-          <img
-            src="/images/tweettweetgolf-mark.png"
-            alt=""
-            className="h-10 w-10 shrink-0 rounded-lg ring-2 ring-[var(--brand-gold)]"
-          />
-          <span className="min-w-0 leading-none">
-            <span className="block truncate font-display text-lg font-bold tracking-wide">Tweet Tweet Golf</span>
-          </span>
+          <BrandMark className="h-9 w-9 shrink-0 rounded-[10px] ring-1 ring-white/15" />
+          <Wordmark className="truncate text-lg" />
         </Link>
         <div className="flex items-center gap-1">
           {!isStandalone() && (

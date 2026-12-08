@@ -1,5 +1,5 @@
 /* tweettweetgolf-ui/src/index.css */
-/* Cinzel display font is self-hosted (@fontsource/cinzel), imported in main.tsx. */
+/* Archivo (variable, with a width axis) is self-hosted via @fontsource-variable/archivo, imported in main.tsx. */
 
 /* Tailwind CSS */
 @import "tailwindcss";
@@ -28,22 +28,23 @@
   --color-ring: hsl(var(--ring));
 
   /* Brand Colors */
-  --color-brand-primary: #0e3610;
-  --color-brand-secondary: #a10a08;
-  --color-brand-accent: #fdf2de;
-  --color-brand-gold: #c4a55d;
-  --color-brand-gold-light: #e0cb95;
-  --color-brand-cream: #fdf2de;
-  
+  --color-brand-primary: #10243a;
+  --color-brand-secondary: #2f54eb;
+  --color-brand-accent: #ffffff;
+  --color-brand-gold: #ffc83d;
+  --color-brand-gold-light: #ffe7a3;
+  --color-brand-cream: #ffffff;
+
   /* Team Defaults */
-  --color-team-a: #0e3610;
-  --color-team-b: #a10a08;
-  
-  /* Fonts — Cinzel (self-hosted via @fontsource, so it works offline) for
-     the invite's engraved Roman capitals; system sans for body and scores. */
-  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Cinzel", "Times New Roman", serif;
-  --font-serif: "Cinzel", "Times New Roman", serif;
+  --color-team-a: #2f54eb;
+  --color-team-b: #e0533d;
+
+  /* Fonts — Archivo for everything (self-hosted, works offline). Display text
+     uses its expanded width (see .font-display / headings) for a scoreboard
+     feel; body text stays at normal width. */
+  --font-sans: "Archivo Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Archivo Variable", system-ui, sans-serif;
+  --font-serif: "Archivo Variable", system-ui, sans-serif;
 
   /* Dropdown menus (hamburger, notification bell) — subtle open scale/fade.
      Defined here so Tailwind generates the `animate-menu-open` utility. */
@@ -59,50 +60,50 @@
   :root {
     /* Native form controls / scrollbars follow the active theme. */
     color-scheme: light;
-    /* Tweet Tweet Golf palette:
-       forest green, crimson ribbon, cream card stock, gold rules. */
-    --background: 43 61% 92%;
-    --foreground: 102 40% 10%;
-    --card: 42 100% 97%;
-    --card-foreground: 102 40% 10%;
-    --popover: 42 100% 97%;
-    --popover-foreground: 102 40% 10%;
-    --primary: 123 59% 13%;
-    --primary-foreground: 42 100% 97%;
-    --secondary: 1 91% 33%;
-    --secondary-foreground: 42 100% 97%;
-    --muted: 43 52% 87%;
-    --muted-foreground: 48 16% 32%;
-    --accent: 44 57% 87%;
-    --accent-foreground: 102 40% 10%;
-    --destructive: 1 91% 33%;
+    /* Tweet Tweet Golf palette — "bluebird morning":
+       sky background, ink navy, bluebird blue, finch yellow. */
+    --background: 205 43% 94%;
+    --foreground: 212 57% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 212 57% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 212 57% 15%;
+    --primary: 212 57% 15%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 228 82% 55%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 206 33% 90%;
+    --muted-foreground: 212 18% 40%;
+    --accent: 206 40% 92%;
+    --accent-foreground: 212 57% 15%;
+    --destructive: 354 70% 50%;
     --destructive-foreground: 0 0% 100%;
-    --border: 44 47% 78%;
-    --input: 44 47% 78%;
-    --ring: 123 59% 13%;
+    --border: 207 28% 85%;
+    --input: 207 28% 82%;
+    --ring: 228 82% 55%;
 
-    --brand-primary: #0e3610;    /* forest green */
-    --brand-primary-2: #1d5a22;  /* lighter green for gradients */
-    --brand-deep: #08260b;       /* darkest green */
-    --brand-secondary: #a10a08;  /* crimson */
-    --brand-gold: #c4a55d;
-    --brand-gold-light: #e0cb95;
-    --brand-gold-dark: #927d43;
-    --brand-cream: #fdf2de;
-    --brand-accent: #fdf2de;
+    --brand-primary: #10243a;    /* ink navy */
+    --brand-primary-2: #1d3a5c;  /* lighter ink for gradients */
+    --brand-deep: #0a1828;       /* darkest ink */
+    --brand-secondary: #2f54eb;  /* bluebird */
+    --brand-gold: #ffc83d;       /* finch yellow */
+    --brand-gold-light: #ffe7a3;
+    --brand-gold-dark: #8a5d00;  /* finch text on light backgrounds */
+    --brand-cream: #ffffff;
+    --brand-accent: #ffffff;
 
     /* UI Colors */
-    --app-bg: #f7f0de;
+    --app-bg: #eaf1f6;
     /* Status bar + header colour (see .app-header). */
-    --header-bg: #0e3610;
-    --card-bg: #fffbf2;
-    --text-primary: #15230f;
-    --text-secondary: #5e5944;
-    --divider: #e2d4ae;
+    --header-bg: #10243a;
+    --card-bg: #ffffff;
+    --text-primary: #10243a;
+    --text-secondary: #52647a;
+    --divider: #d3dee8;
 
     /* Team Defaults */
-    --team-a-default: #0e3610;
-    --team-b-default: #a10a08;
+    --team-a-default: #2f54eb;
+    --team-b-default: #e0533d;
 
     /* Dimensions */
     --header-height: 64px;
@@ -243,7 +244,7 @@
      (html sits outside body.theme-christmas, so Layout also toggles the theme
      class on <html>.) */
   html {
-    background-color: #0e3610;
+    background-color: #10243a;
   }
   html.theme-christmas {
     background-color: #00863c;
@@ -265,6 +266,12 @@
   h1, h2, h3, h4, h5 {
     @apply m-0 font-bold tracking-tight;
     font-family: var(--font-display);
+    font-stretch: 118%;
+  }
+
+  /* Display type and big numbers use Archivo's expanded width. */
+  .font-display {
+    font-stretch: 118%;
   }
 
   a {
@@ -312,12 +319,24 @@
     box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.06);
   }
   .bottom-nav-item {
-    @apply flex flex-1 flex-col items-center justify-center gap-0.5
-           text-[0.65rem] font-semibold uppercase tracking-wider text-muted-foreground
+    @apply relative flex flex-1 flex-col items-center justify-center gap-0.5
+           text-[0.7rem] font-semibold text-muted-foreground
            transition-colors duration-150;
   }
   .bottom-nav-item[aria-current="page"] {
     color: var(--brand-secondary);
+  }
+  /* Short bar on the active tab's top edge. */
+  .bottom-nav-item[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 28px;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--brand-secondary);
+    transform: translateX(-50%);
   }
 
   /* Sticky Header - extends into safe area (notch area) on mobile */
@@ -335,9 +354,7 @@
        keep background-color as the status-bar colour and paint the header's
        colour over it as an image: background-image: linear-gradient(c, c). */
     background-color: var(--header-bg);
-    color: var(--brand-accent);
-    /* Gold rule under the header, like the invite's gilt borders. */
-    box-shadow: inset 0 -3px 0 var(--brand-gold);
+    color: #ffffff;
     height: calc(var(--header-height) + env(safe-area-inset-top, 0px));
     padding-top: env(safe-area-inset-top, 0px);
     /* Solid and NOT blurred: a backdrop-filter stops iOS sampling the header

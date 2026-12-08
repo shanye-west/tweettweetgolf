@@ -44,7 +44,7 @@ export function Segmented<T extends string>({
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-2 mt-6 flex items-baseline justify-between px-1">
-      <h2 className="font-display text-sm font-bold tracking-[0.12em] text-[var(--brand-secondary)]">
+      <h2 className="font-display text-base font-extrabold text-foreground">
         {children}
       </h2>
       {aside}

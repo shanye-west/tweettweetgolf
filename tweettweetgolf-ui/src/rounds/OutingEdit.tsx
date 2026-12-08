@@ -130,7 +130,7 @@ function Form({
       </Link>
       <h1 className="mt-1 font-display text-2xl font-bold text-[var(--brand-primary)]">{outing ? "Edit round" : "New round"}</h1>
 
-      <SectionTitle>COURSE & DATE</SectionTitle>
+      <SectionTitle>Course and date</SectionTitle>
       <Panel className="space-y-3 p-4">
         <label className="block">
           <span className="mb-1 block text-xs font-semibold text-muted-foreground">Course & tees</span>
@@ -161,7 +161,7 @@ function Form({
       </Panel>
 
       <SectionTitle aside={<span className="text-xs text-muted-foreground">Up to {MAX_GROUP_SIZE} per group</span>}>
-        TEE TIMES
+        Tee times
       </SectionTitle>
       <div className="space-y-2">
         {groups.map((g, i) => {
