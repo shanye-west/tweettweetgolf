@@ -5,6 +5,7 @@ import {
   setPersistence,
   browserLocalPersistence,
   signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
   sendPasswordResetEmail,
   signOut,
   onAuthStateChanged,
@@ -56,6 +57,10 @@ type AuthContextType = {
   loading: boolean;
   // Login with email + password
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  // Create a new email/password account (then join the club to get a player)
+  signup: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  // Re-resolve the linked player doc (after joining or editing your profile)
+  refreshPlayer: () => Promise<void>;
   // Send password reset email
   resetPassword: (email: string) => Promise<{ success: boolean; error?: string }>;
   // Log out
@@ -71,56 +76,60 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [player, setPlayer] = useState<PlayerDoc | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Find the player doc linked to `uid` and publish it (or null).
+  const resolvePlayer = useCallback(async (uid: string) => {
+    const applyPlayer = (p: PlayerDoc) => {
+      setPlayer(p);
+      savePlayerHint(uid, p.id);
+    };
+
+    // Find the player doc by authUid — cache-first so a returning user
+    // resolves instantly (and offline) from IndexedDB. The mapping can
+    // change (admin relinks), so a cache hit still revalidates quietly.
+    try {
+      const q = query(collection(db, "players"), where("authUid", "==", uid));
+      const snap = await getDocsCacheFirst(q, (fresh) => {
+        if (!fresh.empty) {
+          const d = fresh.docs[0];
+          applyPlayer({ id: d.id, ...d.data() } as PlayerDoc);
+        }
+      });
+
+      if (!snap.empty) {
+        const playerDoc = snap.docs[0];
+        applyPlayer({ id: playerDoc.id, ...playerDoc.data() } as PlayerDoc);
+      } else {
+        // Empty can also mean "offline with a cold query cache" — try the
+        // last-known player id before concluding there's no linked doc.
+        const hinted = await resolvePlayerFromHint(uid);
+        if (hinted) {
+          setPlayer(hinted);
+        } else {
+          // Auth user exists but no linked player doc
+          console.warn("No player doc found for auth user:", uid);
+          setPlayer(null);
+        }
+      }
+    } catch (e) {
+      // Query failed outright (typically offline). Fall back to the hint so
+      // scoring stays enabled for a returning player with a warmed cache.
+      const hinted = await resolvePlayerFromHint(uid);
+      if (hinted) {
+        setPlayer(hinted);
+      } else {
+        console.error("Error fetching player doc:", e);
+        setPlayer(null);
+      }
+    }
+  }, []);
+
   // Listen for Firebase Auth state changes
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       
       if (firebaseUser) {
-        const uid = firebaseUser.uid;
-        const applyPlayer = (p: PlayerDoc) => {
-          setPlayer(p);
-          savePlayerHint(uid, p.id);
-        };
-
-        // Find the player doc by authUid — cache-first so a returning user
-        // resolves instantly (and offline) from IndexedDB. The mapping can
-        // change (admin relinks), so a cache hit still revalidates quietly.
-        try {
-          const q = query(collection(db, "players"), where("authUid", "==", uid));
-          const snap = await getDocsCacheFirst(q, (fresh) => {
-            if (!fresh.empty) {
-              const d = fresh.docs[0];
-              applyPlayer({ id: d.id, ...d.data() } as PlayerDoc);
-            }
-          });
-
-          if (!snap.empty) {
-            const playerDoc = snap.docs[0];
-            applyPlayer({ id: playerDoc.id, ...playerDoc.data() } as PlayerDoc);
-          } else {
-            // Empty can also mean "offline with a cold query cache" — try the
-            // last-known player id before concluding there's no linked doc.
-            const hinted = await resolvePlayerFromHint(uid);
-            if (hinted) {
-              setPlayer(hinted);
-            } else {
-              // Auth user exists but no linked player doc
-              console.warn("No player doc found for auth user:", uid);
-              setPlayer(null);
-            }
-          }
-        } catch (e) {
-          // Query failed outright (typically offline). Fall back to the hint so
-          // scoring stays enabled for a returning player with a warmed cache.
-          const hinted = await resolvePlayerFromHint(uid);
-          if (hinted) {
-            setPlayer(hinted);
-          } else {
-            console.error("Error fetching player doc:", e);
-            setPlayer(null);
-          }
-        }
+        await resolvePlayer(firebaseUser.uid);
       } else {
         setPlayer(null);
       }
@@ -129,6 +138,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     return () => unsubscribe();
+  }, [resolvePlayer]);
+
+  const refreshPlayer = useCallback(async () => {
+    const current = auth.currentUser;
+    if (!current) return;
+    // Pick up a freshly-set playerId claim, then re-read the player link.
+    await current.getIdToken(true).catch(() => {});
+    await resolvePlayer(current.uid);
+  }, [resolvePlayer]);
+
+  const signup = useCallback(async (
+    email: string,
+    password: string
+  ): Promise<{ success: boolean; error?: string }> => {
+    try {
+      await setPersistence(auth, browserLocalPersistence);
+      await createUserWithEmailAndPassword(auth, email, password);
+      return { success: true };
+    } catch (e: unknown) {
+      const code = (e as { code?: string }).code;
+      if (code === "auth/email-already-in-use") {
+        return { success: false, error: "That email already has an account — sign in instead." };
+      }
+      if (code === "auth/weak-password") {
+        return { success: false, error: "Use a password of at least 6 characters." };
+      }
+      if (code === "auth/invalid-email") {
+        return { success: false, error: "Invalid email address" };
+      }
+      return { success: false, error: (e as Error).message || "Sign up failed" };
+    }
   }, []);
 
   // Login with email + password
@@ -205,11 +245,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       player,
       loading,
       login,
+      signup,
+      refreshPlayer,
       resetPassword,
       logout,
       canEditMatch,
     }),
-    [user, player, loading, login, resetPassword, logout, canEditMatch]
+    [user, player, loading, login, signup, refreshPlayer, resetPassword, logout, canEditMatch]
   );
 
   return (

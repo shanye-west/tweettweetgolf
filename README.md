@@ -31,4 +31,4 @@ firebase deploy --only firestore --project tweettweetgolfapp
 firebase deploy --only functions,hosting --project tweettweetgolfapp
 ```
 
-The Functions entry point is `functions/src/invitational/index.ts`. It exports event management, account linking, and shared player and course administration. Public event data and scorecards live in `invitationals`. Firebase predeploy hooks check the target project.
+The Functions entry point is `functions/src/app/index.ts`. It exports event management, self-service membership (invite-code signup, profile, handicaps), account linking, and shared player and course administration. Public event data and scorecards live in `invitationals`. Firebase predeploy hooks check the target project.

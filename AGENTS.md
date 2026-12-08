@@ -6,7 +6,26 @@ Canonical, tool-agnostic guide for AI coding agents (Claude Code, Cursor, Copilo
 
 ## Current Invitational
 
-The production app runs two-day best-ball stroke play. See README.md for roster, partner draw, foursomes, offline score entry, official awards and deployment. The frontend routes under `tweettweetgolf-ui/src/invitational/` share the pure scoring model in `functions/src/invitational/model.ts`. Live Firebase Functions are exported from `functions/src/invitational/index.ts`. The Cup architecture described further below is inherited reference material.
+The production app runs two-day best-ball stroke play. See README.md for roster, partner draw, foursomes, offline score entry, official awards and deployment. The frontend routes under `tweettweetgolf-ui/src/invitational/` share the pure scoring model in `functions/src/invitational/model.ts`. Live Firebase Functions are exported from `functions/src/app/index.ts`. The Cup architecture described further below is inherited reference material.
+
+## Friends app (in progress)
+
+The app is being turned into the group's everyday round app: individual rounds, side games, skins across tee times, a unified who-owes-whom ledger, and betting. The plan has six phases:
+
+1. members
+2. outings + scorecard
+3. games
+4. ledger, bets and notifications
+5. team competitions
+6. Cup cleanup
+
+Do **not** re-export the Cup engine (`functions/src/index.ts`) wholesale; bring pieces back onto the new model.
+
+**Membership (phase 1)** lives in `functions/src/callables/memberOps.ts`. Its pure, tested validation is in `helpers/members.ts`.
+- **Joining:** a new user creates an email/password account on `/login`, then calls `joinClub` with the invite code. That creates their `players/{pFirstLast}` doc with `authUid` and the playerId claim; their email goes in `private/profile`.
+- **Invite code:** stored in `config/club`. It has no rule, so it is server-only. Admins manage it with `getClubConfig`/`setClubInviteCode`.
+- **Profile:** players edit their own name, `handicapIndex` and GHIN number on `/profile` via `updateMyProfile`/`getMyProfile`. The handicap index is public on the player doc; the GHIN number is private.
+- **Handicaps:** admins bulk-edit indexes with `setPlayerHandicaps` from Players admin. Plus handicaps are stored as negative numbers.
 
 ## Golden rules (read before doing anything)
 

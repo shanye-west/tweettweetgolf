@@ -24,6 +24,7 @@ const Groups = lazyWithRecovery(() => import("./invitational/Groups"));
 const MyCard = lazyWithRecovery(() => import("./invitational/MyCard"));
 const Card = lazyWithRecovery(() => import("./invitational/Card"));
 const Login = lazyWithRecovery(() => import("./routes/Login"));
+const Profile = lazyWithRecovery(() => import("./routes/Profile"));
 const Players = lazyWithRecovery(() => import("./routes/admin/PlayersAdmin"));
 const Courses = lazyWithRecovery(() => import("./routes/admin/CoursesAdmin"));
 const CourseEdit = lazyWithRecovery(() => import("./routes/admin/CourseEdit"));
@@ -45,6 +46,7 @@ const router = createBrowserRouter([
       { path: "event/:eventId/player/:playerId", element: <Field /> },
       { path: "event/:eventId/card/:day/:group", element: <Card /> },
       { path: "login", element: <Login /> },
+      { path: "profile", element: <Profile /> },
       {
         path: "admin",
         element: (

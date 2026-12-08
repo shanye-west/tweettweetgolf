@@ -117,6 +117,10 @@ export type PlayerDoc = {
   displayName?: string;
   authUid?: string;       // Firebase Auth UID (set after account setup); the query key for authUid==uid lookups
   isAdmin?: boolean;      // Admin access flag
+  // Current WHS handicap index (plus handicaps are negative). Self-edited via
+  // updateMyProfile or by an admin; snapshotted onto each round when it starts.
+  handicapIndex?: number;
+  handicapUpdatedAt?: FirestoreTimestampLike;
   // NOTE: `email` and `scoutingNotes` are PII and NO LONGER live on this
   // world-readable doc. They're stored in the server-only players/{id}/private
   // subcollection and fetched (admin-only) via the getPlayerPrivate callable —

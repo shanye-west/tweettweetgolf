@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus, SlidersHorizontal, X } from "lucide-react";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "../../firebase";
 import AdminPage from "../../components/admin/AdminPage";
@@ -13,6 +13,7 @@ import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { useAuth } from "../../contexts/AuthContext";
 import { adminApi } from "../../api/admin";
+import { formatIndex, membersApi, parseIndexInput } from "../../api/members";
 import { getErrorMessage } from "../../api/errors";
 import { cn } from "../../lib/utils";
 import type { PlayerDoc } from "../../types";
@@ -51,6 +52,13 @@ export default function PlayersAdmin() {
   useEffect(() => {
     if (selectedId) editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [selectedId]);
+  const [editIndex, setEditIndex] = useState("");
+
+  // Club invite code (lets friends self-signup) and the bulk handicap editor.
+  const [inviteCode, setInviteCode] = useState<string | null>(null);
+  const [newInviteCode, setNewInviteCode] = useState("");
+  const [showBulk, setShowBulk] = useState(false);
+  const [bulkIndexes, setBulkIndexes] = useState<Record<string, string>>({});
   const [confirmAdminChange, setConfirmAdminChange] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -64,6 +72,13 @@ export default function PlayersAdmin() {
         .map((d) => ({ id: d.id, ...d.data() } as PlayerDoc))
         .sort((a, b) => (a.displayName ?? a.id).localeCompare(b.displayName ?? b.id))
     );
+  }, []);
+
+  useEffect(() => {
+    membersApi
+      .getClubConfig({})
+      .then((c) => setInviteCode(c.inviteCode))
+      .catch(() => setInviteCode(null));
   }, []);
 
   useEffect(() => {
@@ -115,6 +130,7 @@ export default function PlayersAdmin() {
     selectRef.current = id;
     const p = players.find((x) => x.id === id);
     setEditName(p?.displayName ?? "");
+    setEditIndex(p?.handicapIndex == null ? "" : formatIndex(p.handicapIndex));
     // Reset PII fields, then load them from the server-only private subcollection
     // via the admin callable (they're not on the world-readable player doc).
     setEditNotes("");
@@ -147,6 +163,58 @@ export default function PlayersAdmin() {
         scoutingNotes: editNotes.trim(),
       });
       return "Player updated.";
+    });
+  };
+
+  const handleSaveIndex = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = parseIndexInput(editIndex);
+    if (parsed === undefined) {
+      setError("Handicap index should look like 12.4 (or +1.2 for a plus handicap).");
+      return;
+    }
+    runAction(async () => {
+      await membersApi.setPlayerHandicaps({ updates: [{ playerId: selectedId, handicapIndex: parsed }] });
+      return `Handicap index set to ${formatIndex(parsed)}.`;
+    });
+  };
+
+  const openBulk = () => {
+    setBulkIndexes(
+      Object.fromEntries(players.map((p) => [p.id, p.handicapIndex == null ? "" : formatIndex(p.handicapIndex)]))
+    );
+    setShowBulk(true);
+  };
+
+  const handleBulkSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    const updates: { playerId: string; handicapIndex: number | null }[] = [];
+    for (const p of players) {
+      const parsed = parseIndexInput(bulkIndexes[p.id] ?? "");
+      if (parsed === undefined) {
+        setError(`${p.displayName ?? p.id}: handicap index should look like 12.4 or +1.2.`);
+        return;
+      }
+      if (parsed !== (p.handicapIndex ?? null)) updates.push({ playerId: p.id, handicapIndex: parsed });
+    }
+    if (updates.length === 0) {
+      setShowBulk(false);
+      return;
+    }
+    runAction(async () => {
+      await membersApi.setPlayerHandicaps({ updates });
+      setShowBulk(false);
+      return `Updated ${updates.length} handicap ${updates.length === 1 ? "index" : "indexes"}.`;
+    });
+  };
+
+  const handleInviteCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    runAction(async () => {
+      const r = await membersApi.setClubInviteCode({ inviteCode: newInviteCode });
+      setInviteCode(r.inviteCode);
+      setNewInviteCode("");
+      return "Invite code updated. Existing members aren't affected.";
     });
   };
 
@@ -183,17 +251,56 @@ export default function PlayersAdmin() {
     <AdminPage
       title="Players"
       breadcrumbs={[{ label: "Admin", to: "/admin" }, { label: "Players" }]}
-      description="The global player list. Tournament handicaps are set per-tournament under Rosters."
+      description="Everyone in the group. Friends can join themselves with the invite code; handicap indexes here are used when a round starts."
       error={error}
       success={success}
       loading={loading}
       actions={
-        <Button type="button" variant="outline" size="sm" onClick={() => setShowCreate(true)}>
-          <Plus className="h-4 w-4" />
-          Add player
-        </Button>
+        <div className="flex gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={openBulk} disabled={players.length === 0}>
+            <SlidersHorizontal className="h-4 w-4" />
+            Handicaps
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => setShowCreate(true)}>
+            <Plus className="h-4 w-4" />
+            Add player
+          </Button>
+        </div>
       }
     >
+      <AdminSection
+        title="Invite code"
+        description="Share this with friends: they create an account, enter the code, and get their own player."
+      >
+        <form onSubmit={handleInviteCode} className="space-y-3">
+          <InfoNote>
+            {inviteCode ? (
+              <>
+                Current code: <span className="font-mono font-semibold">{inviteCode}</span>
+              </>
+            ) : (
+              "No invite code set — nobody can self-signup until you set one."
+            )}
+          </InfoNote>
+          <Field label={inviteCode ? "New code" : "Code"} hint="6-32 letters, digits or dashes. Longer is safer.">
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newInviteCode}
+                onChange={(e) => setNewInviteCode(e.target.value)}
+                placeholder="e.g. TWEET-BIRDIE-2027"
+                className={monoInputClass}
+                autoCapitalize="characters"
+                required
+              />
+              <Button type="submit" variant="outline" disabled={busy} className="shrink-0">
+                {inviteCode ? "Change" : "Set"}
+              </Button>
+            </div>
+          </Field>
+        </form>
+      </AdminSection>
+
       <AdminSection
         title={`Players (${players.length})`}
         description="Pick someone to rename them, link their login, or change access."
@@ -224,7 +331,10 @@ export default function PlayersAdmin() {
                   <span className="text-sm font-semibold">{p.displayName ?? p.id}</span>
                   <span className="ml-2 font-mono text-xs text-muted-foreground">{p.id}</span>
                 </div>
-                <div className="flex shrink-0 gap-1">
+                <div className="flex shrink-0 items-center gap-1">
+                  <span className="mr-1 font-mono text-xs tabular-nums text-muted-foreground" title="Handicap index">
+                    {formatIndex(p.handicapIndex)}
+                  </span>
                   {p.isAdmin && <Badge variant="default">admin</Badge>}
                   {p.authUid ? <Badge variant="success">linked</Badge> : <Badge variant="muted">no login</Badge>}
                 </div>
@@ -282,6 +392,24 @@ export default function PlayersAdmin() {
               <Button type="submit" variant="outline" disabled={busy}>
                 {busy ? "Saving…" : "Save"}
               </Button>
+            </form>
+
+            <form onSubmit={handleSaveIndex} className="space-y-3 border-t border-border/60 pt-4">
+              <Field label="Handicap index" hint="Use +1.2 for a plus handicap; leave blank to clear.">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={editIndex}
+                    onChange={(e) => setEditIndex(e.target.value)}
+                    placeholder="e.g. 12.4"
+                    className={inputClass}
+                  />
+                  <Button type="submit" variant="outline" disabled={busy} className="shrink-0">
+                    Save
+                  </Button>
+                </div>
+              </Field>
             </form>
 
             <form onSubmit={handleLink} className="space-y-3 border-t border-border/60 pt-4">
@@ -381,6 +509,37 @@ export default function PlayersAdmin() {
               {busy ? "Working…" : "Create player"}
             </Button>
             <Button type="button" variant="outline" onClick={() => setShowCreate(false)}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal isOpen={showBulk} onClose={() => setShowBulk(false)} title="Handicap indexes" maxWidth="max-w-md">
+        <form onSubmit={handleBulkSave} className="space-y-3 text-left">
+          <p className="text-xs text-muted-foreground">
+            Edit any you like; only changed values are saved. Use +1.2 for plus handicaps, blank to clear.
+          </p>
+          <div className="max-h-[55vh] space-y-1 overflow-y-auto pr-1">
+            {players.map((p) => (
+              <label key={p.id} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1 hover:bg-muted/50">
+                <span className="min-w-0 truncate text-sm">{p.displayName ?? p.id}</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={bulkIndexes[p.id] ?? ""}
+                  onChange={(e) => setBulkIndexes((cur) => ({ ...cur, [p.id]: e.target.value }))}
+                  className={cn(inputClass, "w-24 text-right font-mono")}
+                  aria-label={`${p.displayName ?? p.id} handicap index`}
+                />
+              </label>
+            ))}
+          </div>
+          <div className="flex gap-2 pt-1">
+            <Button type="submit" disabled={busy} className="flex-1">
+              {busy ? "Saving…" : "Save changes"}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setShowBulk(false)}>
               Cancel
             </Button>
           </div>

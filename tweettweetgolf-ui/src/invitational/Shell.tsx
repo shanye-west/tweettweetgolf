@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { ClipboardPen, Download, LogIn, LogOut, Shield, Trophy, Users, UsersRound, WifiOff } from "lucide-react";
+import { ClipboardPen, Download, LogIn, Shield, Trophy, UserRound, Users, UsersRound, WifiOff } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useInstallPrompt } from "../hooks/useInstallPrompt";
 import { InstallGuideModal } from "../components/InstallGuideModal";
@@ -51,7 +51,7 @@ const TABS: { id: Section; to: string; label: string; Icon: typeof Trophy }[] = 
 ];
 
 export default function Shell() {
-  const { player, user, logout } = useAuth();
+  const { player, user, loading } = useAuth();
   const { guideOpen, openGuide, closeGuide } = useInstallPrompt();
   const { isOnline } = useOnlineStatusWithHistory();
   const { pathname } = useLocation();
@@ -97,16 +97,14 @@ export default function Shell() {
               <Shield className="h-5 w-5" />
             </Link>
           )}
-          {user ? (
-            <button
-              onClick={() => {
-                if (confirm("Sign out? You'll need to sign back in to enter scores.")) void logout();
-              }}
-              className="inv-icon-btn"
-              aria-label="Sign out"
-            >
-              <LogOut className="h-5 w-5" />
-            </button>
+          {player ? (
+            <Link to="/profile" className="inv-icon-btn" aria-label="My profile">
+              <UserRound className="h-5 w-5" />
+            </Link>
+          ) : user && !loading ? (
+            <Link to="/login" className="inv-signin">
+              <LogIn className="h-4 w-4" /> Finish joining
+            </Link>
           ) : (
             <Link to="/login" className="inv-signin">
               <LogIn className="h-4 w-4" /> Sign in

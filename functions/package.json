@@ -1,7 +1,7 @@
 {
   "name": "functions",
   "private": true,
-  "main": "lib/invitational/index.js",
+  "main": "lib/app/index.js",
   "type": "module",
   "engines": {
     "node": "22"
