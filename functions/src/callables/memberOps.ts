@@ -1,10 +1,7 @@
 /**
- * Self-service membership: any friend with the club invite code can create an
- * account and get a player doc, then keep their own name / handicap / GHIN up
- * to date. Admin-only helpers manage the invite code and bulk handicaps.
- *
- * The invite code lives in `config/club`, which has no security rule and is
- * therefore server-only (rules have no wildcard) — clients never see it.
+ * Self-service membership: anyone who creates an account can join the group
+ * and get a player doc, then keep their own name / handicap / GHIN up to date.
+ * The very first member becomes the admin. Admins can bulk-edit handicaps.
  */
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
@@ -13,34 +10,25 @@ import * as logger from "firebase-functions/logger";
 import { checkRateLimit } from "../rateLimit.js";
 import { requireAdmin, requirePlayer, setPlayerIdClaim } from "../helpers/adminAuth.js";
 import {
-  inviteCodeMatches,
-  joinThrottleCheck,
-  joinThrottleRecordFailure,
-  type JoinThrottleState,
   nextFreeId,
   normalizeDisplayName,
-  normalizeInviteCode,
   parseGhinNumber,
   parseHandicapIndex,
   playerIdBase,
 } from "../helpers/members.js";
 
 const db = () => getFirestore();
-const clubRef = () => db().collection("config").doc("club");
-// Server-only (no rule) club-wide counter of wrong invite codes.
-const throttleRef = () => db().collection("config").doc("joinThrottle");
 
 /**
  * Join the club: the signed-in account gets its own player doc.
  * Idempotent — an account that already has a player just gets its id back.
  *
- * Data: { inviteCode: string, displayName: string, handicapIndex?: number|null }
+ * Data: { displayName: string, handicapIndex?: number|null }
  */
 export const joinClub = onCall(async (request) => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "Must be logged in");
-  // Tight limit: this is the one callable a not-yet-member can reach, so it
-  // is the brute-force surface for the invite code.
+  // The one callable a not-yet-member can reach; keep it tight.
   const limit = checkRateLimit(uid, "joinClub", { maxCalls: 5, windowSeconds: 300 });
   if (!limit.allowed) {
     throw new HttpsError("resource-exhausted", "Too many attempts. Try again in a few minutes.");
@@ -61,37 +49,19 @@ export const joinClub = onCall(async (request) => {
     throw new HttpsError("invalid-argument", "Handicap index must be between +10 and 54.");
   }
 
-  // Check the code inside a transaction with the club-wide throttle so that
-  // concurrent guesses from many accounts/instances are all counted.
-  const verdict = await db().runTransaction(async (tx) => {
-    const [club, throttle] = await Promise.all([tx.get(clubRef()), tx.get(throttleRef())]);
-    const state = throttle.data() as JoinThrottleState | undefined;
-    const now = Date.now();
-    const gate = joinThrottleCheck(state, now);
-    if (!gate.allowed) return { ok: false as const, retryAt: gate.retryAt };
-    if (inviteCodeMatches(request.data?.inviteCode, club.data()?.inviteCode)) return { ok: true as const };
-    tx.set(throttleRef(), joinThrottleRecordFailure(state, now));
-    return { ok: false as const };
-  });
-  if (!verdict.ok) {
-    if (verdict.retryAt) {
-      const mins = Math.max(1, Math.ceil((verdict.retryAt - Date.now()) / 60000));
-      logger.warn("joinClub locked out by invite-code throttle", { uid });
-      throw new HttpsError(
-        "resource-exhausted",
-        `Joining is paused after too many wrong invite codes. Try again in ${mins} min, or ask an admin to add you.`
-      );
-    }
-    throw new HttpsError("permission-denied", "That invite code isn't valid.");
-  }
-
   const email = typeof request.auth?.token?.email === "string" ? request.auth.token.email.toLowerCase() : null;
   const base = playerIdBase(displayName);
 
   const playerId = await db().runTransaction(async (tx) => {
     // Read every candidate id up front (transactions need reads before writes).
     const candidates = Array.from({ length: 20 }, (_, i) => (i === 0 ? base : base + (i + 1)));
-    const snaps = await Promise.all(candidates.map((id) => tx.get(db().collection("players").doc(id))));
+    const [snaps, anyPlayer] = await Promise.all([
+      Promise.all(candidates.map((id) => tx.get(db().collection("players").doc(id)))),
+      tx.get(db().collection("players").limit(1)),
+    ]);
+    // The first member ever becomes the admin (read in the transaction, so two
+    // simultaneous first sign-ups can't both get it).
+    const founder = anyPlayer.empty;
     const taken = new Set(snaps.filter((s) => s.exists).map((s) => s.id));
     const id = nextFreeId(base, (c) => taken.has(c), 20);
     if (!id) throw new HttpsError("already-exists", "Couldn't pick a player id for that name. Ask an admin.");
@@ -104,7 +74,9 @@ export const joinClub = onCall(async (request) => {
         ? { handicapIndex, handicapUpdatedAt: FieldValue.serverTimestamp() }
         : {}),
       joinedAt: FieldValue.serverTimestamp(),
+      ...(founder ? { isAdmin: true } : {}),
     });
+    if (founder) logger.info("joinClub: first member joined as admin", { uid, playerId: id });
     if (email) tx.set(ref.collection("private").doc("profile"), { email }, { merge: true });
     return id;
   });
@@ -198,27 +170,4 @@ export const setPlayerHandicaps = onCall(async (request) => {
   );
   await batch.commit();
   return { success: true, updated: parsed.length };
-});
-
-/** Admin: read the club settings (invite code). */
-export const getClubConfig = onCall(async (request) => {
-  await requireAdmin(request, "getClubConfig", { maxCalls: 30, windowSeconds: 60 });
-  const snap = await clubRef().get();
-  return { inviteCode: (snap.data()?.inviteCode as string | undefined) ?? null };
-});
-
-/**
- * Admin: set or rotate the invite code. Rotating doesn't affect existing members.
- * Data: { inviteCode: string }
- */
-export const setClubInviteCode = onCall(async (request) => {
-  await requireAdmin(request, "setClubInviteCode", { maxCalls: 10, windowSeconds: 60 });
-  const inviteCode = normalizeInviteCode(request.data?.inviteCode);
-  if (!inviteCode) {
-    throw new HttpsError("invalid-argument", "Invite code must be 6-32 letters, digits or dashes.");
-  }
-  await clubRef().set({ inviteCode, inviteCodeUpdatedAt: FieldValue.serverTimestamp() }, { merge: true });
-  // A new code makes earlier guesses moot, so lift any lockout.
-  await throttleRef().delete();
-  return { success: true, inviteCode };
 });

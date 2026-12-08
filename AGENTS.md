@@ -22,11 +22,9 @@ The app is being turned into the group's everyday round app: individual rounds, 
 Do **not** re-export the Cup engine (`functions/src/index.ts`) wholesale; bring pieces back onto the new model.
 
 **Membership (phase 1)** lives in `functions/src/callables/memberOps.ts`. Its pure, tested validation is in `helpers/members.ts`.
-- **Joining:** a new user creates an email/password account on `/login`, then calls `joinClub` with the invite code. That creates their `players/{pFirstLast}` doc with `authUid` and the playerId claim; their email goes in `private/profile`.
-- **Invite code:** stored in `config/club`. It has no rule, so it is server-only. Admins manage it with `getClubConfig`/`setClubInviteCode`.
+- **Joining:** the app serves one friends group, so signup is open — no invite code. A new user creates an email/password account on `/login`, then calls `joinClub` with their name. That creates their `players/{pFirstLast}` doc with `authUid` and the playerId claim; their email goes in `private/profile`. The very first player ever created becomes the admin (`isAdmin: true`). Admins can delete unwanted players from Players admin.
 - **Profile:** players edit their own name, `handicapIndex` and GHIN number on `/profile` via `updateMyProfile`/`getMyProfile`. The handicap index is public on the player doc; the GHIN number is private.
 - **Handicaps:** admins bulk-edit indexes with `setPlayerHandicaps` from Players admin. Plus handicaps are stored as negative numbers.
-- **Invite-code throttle:** wrong invite codes are counted club-wide in `config/joinThrottle`, at most 20 per hour across all accounts and instances. Rotating the code clears the count.
 
 **Rounds (phase 2).** An `outings/{id}` doc is one day at one course.
 - **Contents:** a frozen copy of the course, `groups[]` (tee times of 1-4 players, ids `g1`, `g2`, …), `players[]` with each handicap index copied in when the player is added, `organizerIds`, and `status` (`live` or `final`).

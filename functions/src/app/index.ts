@@ -20,7 +20,5 @@ export {
   getMyProfile,
   updateMyProfile,
   setPlayerHandicaps,
-  getClubConfig,
-  setClubInviteCode,
 } from "../callables/memberOps.js";
 export { saveOuting, setOutingStatus, deleteOuting, overrideOutingScore } from "../callables/outingOps.js";

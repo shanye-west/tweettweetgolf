@@ -11,7 +11,6 @@ function call<Req, Res>(name: string) {
 }
 
 export interface JoinClubRequest {
-  inviteCode: string;
   displayName: string;
   handicapIndex?: number | null;
 }
@@ -40,8 +39,6 @@ export const membersApi = {
   updateMyProfile: call<UpdateMyProfileRequest, Ok & { playerId: string }>("updateMyProfile"),
   // Admin
   setPlayerHandicaps: call<{ updates: HandicapUpdate[] }, Ok & { updated: number }>("setPlayerHandicaps"),
-  getClubConfig: call<Record<string, never>, { inviteCode: string | null }>("getClubConfig"),
-  setClubInviteCode: call<{ inviteCode: string }, Ok & { inviteCode: string }>("setClubInviteCode"),
 };
 
 /**

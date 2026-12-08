@@ -1,6 +1,6 @@
 /**
- * Pure validation for self-service membership: joining the club with an
- * invite code and editing your own profile (name, handicap index, GHIN).
+ * Pure validation for self-service membership: joining the group and
+ * editing your own profile (name, handicap index, GHIN).
  * Kept free of Firebase imports so it is unit-testable.
  */
 
@@ -54,51 +54,4 @@ export function nextFreeId(base: string, isTaken: (id: string) => boolean, max =
     if (!isTaken(id)) return id;
   }
   return null;
-}
-
-/** Invite codes: 6-32 letters, digits or dashes; compared case-insensitively. */
-export function normalizeInviteCode(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const v = raw.trim().toUpperCase();
-  return /^[A-Z0-9-]{6,32}$/.test(v) ? v : null;
-}
-
-export function inviteCodeMatches(given: unknown, expected: unknown): boolean {
-  const g = normalizeInviteCode(given);
-  const e = normalizeInviteCode(expected);
-  return g !== null && e !== null && g === e;
-}
-
-/**
- * Persistent, club-wide throttle on wrong invite codes. The in-memory rate
- * limiter is per instance and per uid, and accounts are free to create, so a
- * guesser could rotate accounts. This caps *total* wrong guesses across all
- * accounts and instances. Legit joiners hitting a lockout can ask an admin to
- * link them manually.
- */
-export interface JoinThrottleState {
-  windowStart: number; // ms epoch
-  failures: number;
-}
-export const JOIN_THROTTLE = { maxFailures: 20, windowMs: 60 * 60 * 1000 };
-
-/** Whether a join attempt may proceed, and when the lockout lifts if not. */
-export function joinThrottleCheck(
-  state: JoinThrottleState | undefined,
-  now: number,
-  cfg = JOIN_THROTTLE
-): { allowed: true } | { allowed: false; retryAt: number } {
-  if (!state || now - state.windowStart >= cfg.windowMs) return { allowed: true };
-  if (state.failures < cfg.maxFailures) return { allowed: true };
-  return { allowed: false, retryAt: state.windowStart + cfg.windowMs };
-}
-
-/** The state after one more wrong code. */
-export function joinThrottleRecordFailure(
-  state: JoinThrottleState | undefined,
-  now: number,
-  cfg = JOIN_THROTTLE
-): JoinThrottleState {
-  if (!state || now - state.windowStart >= cfg.windowMs) return { windowStart: now, failures: 1 };
-  return { windowStart: state.windowStart, failures: state.failures + 1 };
 }

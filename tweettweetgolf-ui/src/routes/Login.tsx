@@ -36,12 +36,11 @@ function Message({ kind, children }: { kind: "error" | "success"; children: Reac
 }
 
 /**
- * Signed in but not yet a member: enter the club invite code to get a player.
+ * Signed in but not yet a member: add your name (and index) to get a player.
  * Shown after "Create account", and to any account that isn't linked yet.
  */
 function JoinClub() {
   const { user, refreshPlayer, logout } = useAuth();
-  const [code, setCode] = useState("");
   const [name, setName] = useState(user?.displayName ?? "");
   const [index, setIndex] = useState("");
   const [error, setError] = useState("");
@@ -57,10 +56,10 @@ function JoinClub() {
     }
     setBusy(true);
     try {
-      await membersApi.joinClub({ inviteCode: code, displayName: name, handicapIndex });
+      await membersApi.joinClub({ displayName: name, handicapIndex });
       await refreshPlayer();
     } catch (err) {
-      setError(getErrorMessage(err, "Couldn't join. Check the invite code."));
+      setError(getErrorMessage(err, "Couldn't finish setting up. Try again."));
     } finally {
       setBusy(false);
     }
@@ -69,9 +68,8 @@ function JoinClub() {
   return (
     <form onSubmit={submit} className="space-y-4">
       <p className="text-center text-sm text-muted-foreground">
-        Signed in as <strong>{user?.email}</strong>. Enter the invite code from the group to finish setting up.
+        Signed in as <strong>{user?.email}</strong>. Add your name to finish setting up.
       </p>
-      <LabeledInput id="code" label="Invite code" value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" autoComplete="off" required />
       <LabeledInput id="name" label="Your name" value={name} onChange={(e) => setName(e.target.value)} placeholder="First Last" autoComplete="name" required />
       <LabeledInput
         id="index"
@@ -84,7 +82,7 @@ function JoinClub() {
       />
       {error && <Message kind="error">{error}</Message>}
       <Button type="submit" className="w-full" disabled={busy}>
-        {busy ? "Joining…" : "Join"}
+        {busy ? "Saving…" : "Finish"}
       </Button>
       <Button type="button" variant="ghost" className="w-full" onClick={() => void logout()}>
         Use a different account
@@ -144,7 +142,7 @@ export default function Login() {
     }
   }
 
-  const title = user ? "Join the group" : mode === "signup" ? "Create account" : mode === "forgot" ? "Reset password" : "Sign in";
+  const title = user ? "Almost done" : mode === "signup" ? "Create account" : mode === "forgot" ? "Reset password" : "Sign in";
 
   return (
     <div className="mx-auto max-w-sm px-4 py-8">

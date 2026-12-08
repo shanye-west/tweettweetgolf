@@ -54,9 +54,7 @@ export default function PlayersAdmin() {
   }, [selectedId]);
   const [editIndex, setEditIndex] = useState("");
 
-  // Club invite code (lets friends self-signup) and the bulk handicap editor.
-  const [inviteCode, setInviteCode] = useState<string | null>(null);
-  const [newInviteCode, setNewInviteCode] = useState("");
+  // Bulk handicap editor.
   const [showBulk, setShowBulk] = useState(false);
   const [bulkIndexes, setBulkIndexes] = useState<Record<string, string>>({});
   const [confirmAdminChange, setConfirmAdminChange] = useState(false);
@@ -72,13 +70,6 @@ export default function PlayersAdmin() {
         .map((d) => ({ id: d.id, ...d.data() } as PlayerDoc))
         .sort((a, b) => (a.displayName ?? a.id).localeCompare(b.displayName ?? b.id))
     );
-  }, []);
-
-  useEffect(() => {
-    membersApi
-      .getClubConfig({})
-      .then((c) => setInviteCode(c.inviteCode))
-      .catch(() => setInviteCode(null));
   }, []);
 
   useEffect(() => {
@@ -208,16 +199,6 @@ export default function PlayersAdmin() {
     });
   };
 
-  const handleInviteCode = (e: React.FormEvent) => {
-    e.preventDefault();
-    runAction(async () => {
-      const r = await membersApi.setClubInviteCode({ inviteCode: newInviteCode });
-      setInviteCode(r.inviteCode);
-      setNewInviteCode("");
-      return "Invite code updated (any join lockout is lifted). Existing members aren't affected.";
-    });
-  };
-
   const handleLink = (e: React.FormEvent) => {
     e.preventDefault();
     runAction(async () => {
@@ -251,7 +232,7 @@ export default function PlayersAdmin() {
     <AdminPage
       title="Players"
       breadcrumbs={[{ label: "Admin", to: "/admin" }, { label: "Players" }]}
-      description="Everyone in the group. Friends can join themselves with the invite code; handicap indexes here are used when a round starts."
+      description="Everyone in the group. Friends join by creating an account; handicap indexes here are used when a round starts."
       error={error}
       success={success}
       loading={loading}
@@ -268,39 +249,6 @@ export default function PlayersAdmin() {
         </div>
       }
     >
-      <AdminSection
-        title="Invite code"
-        description="Share this with friends: they create an account, enter the code, and get their own player."
-      >
-        <form onSubmit={handleInviteCode} className="space-y-3">
-          <InfoNote>
-            {inviteCode ? (
-              <>
-                Current code: <span className="font-mono font-semibold">{inviteCode}</span>
-              </>
-            ) : (
-              "No invite code set — nobody can self-signup until you set one."
-            )}
-          </InfoNote>
-          <Field label={inviteCode ? "New code" : "Code"} hint="6-32 letters, digits or dashes. Longer is safer.">
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={newInviteCode}
-                onChange={(e) => setNewInviteCode(e.target.value)}
-                placeholder="e.g. TWEET-BIRDIE-2027"
-                className={monoInputClass}
-                autoCapitalize="characters"
-                required
-              />
-              <Button type="submit" variant="outline" disabled={busy} className="shrink-0">
-                {inviteCode ? "Change" : "Set"}
-              </Button>
-            </div>
-          </Field>
-        </form>
-      </AdminSection>
-
       <AdminSection
         title={`Players (${players.length})`}
         description="Pick someone to rename them, link their login, or change access."
