@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { hapticTap } from "../utils/haptics";
 
 interface PullToRefreshProps {
   children: React.ReactNode;
@@ -98,7 +99,7 @@ export default function PullToRefresh({ children, onRefresh }: PullToRefreshProp
 
     const setPhaseIfChanged = (next: Phase) => {
       if (next === current) return;
-      if (next === "armed") navigator.vibrate?.(10);
+      if (next === "armed") hapticTap();
       current = next;
       setPhase(next);
     };

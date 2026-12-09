@@ -1,6 +1,7 @@
 import { memo, useCallback, useMemo, type CSSProperties } from "react";
 import { ScoreNumberPicker } from "./ScoreNumberPicker";
 import { ScoreShapeOverlay } from "./ScoreShapeOverlay";
+import { hapticTap } from "../../utils/haptics";
 
 /** Props for ScoreInputCell */
 export interface ScoreInputCellProps {
@@ -63,8 +64,8 @@ export const ScoreInputCell = memo(function ScoreInputCell({
 
   // Handle number selection from picker
   const handleSelect = useCallback((num: number) => {
-    // Light haptic tick on score entry (Android; iOS Safari ignores it).
-    navigator.vibrate?.(10);
+    // Light haptic tick on score entry (iOS app + Android; iOS Safari has none).
+    hapticTap();
     onChange(holeKey, num);
     // Popover will auto-dismiss after selection with togglepopover
     const popover = document.getElementById(popoverId) as HTMLElement & { hidePopover?: () => void };

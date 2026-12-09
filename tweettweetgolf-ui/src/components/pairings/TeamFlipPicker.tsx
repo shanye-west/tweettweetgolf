@@ -3,6 +3,7 @@ import { Dices } from "lucide-react";
 import { cn } from "../../lib/utils";
 import type { DraftTeamKey } from "../../types";
 import type { PairingsMeta } from "./types";
+import { hapticBump } from "../../utils/haptics";
 
 export interface TeamFlipPickerProps {
   meta: PairingsMeta;
@@ -31,7 +32,7 @@ export default function TeamFlipPicker({
     const winner: DraftTeamKey = Math.random() < 0.5 ? "teamA" : "teamB";
     onChange(winner);
     setFlashed(winner);
-    navigator.vibrate?.(20);
+    hapticBump();
     if (flashTimer.current) clearTimeout(flashTimer.current);
     flashTimer.current = setTimeout(() => setFlashed(null), 800);
   };

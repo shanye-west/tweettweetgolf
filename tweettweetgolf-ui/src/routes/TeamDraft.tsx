@@ -24,6 +24,7 @@ import { cn } from "../lib/utils";
 import { tierStyle } from "../utils/tierColors";
 import { TEAM_DRAFT_TIERS, previewTiers } from "../utils/teamDraft";
 import type { DraftTeamKey } from "../types";
+import { hapticBump, hapticSuccess } from "../utils/haptics";
 
 const TEAM_FALLBACK: Record<DraftTeamKey, string> = { teamA: "Team A", teamB: "Team B" };
 
@@ -361,7 +362,7 @@ export default function TeamDraft() {
             selected &&
             run(async () => {
               await teamDraftApi.pick({ tournamentId: tournament.id, team, playerId: selected });
-              navigator.vibrate?.(40);
+              hapticBump();
             }, "Pick failed")
           }
           onUndo={doUndo}
@@ -408,7 +409,7 @@ export default function TeamDraft() {
             if (action === "finalize") {
               run(async () => {
                 await teamDraftApi.finalize({ tournamentId: tournament.id });
-                navigator.vibrate?.([30, 40, 30]);
+                hapticSuccess();
                 showToast({ variant: "success", message: "Teams locked in" });
               }, "Failed to lock in teams");
             } else if (action === "reset") {

@@ -28,6 +28,7 @@ import PickPanel from "../components/pairings/PickPanel";
 import WaitingPanel from "../components/pairings/WaitingPanel";
 import PairingsMessage from "../components/pairings/PairingsMessage";
 import type { DraftTeamKey, DraftVisibility } from "../types";
+import { hapticBump, hapticSuccess } from "../utils/haptics";
 
 /** A board-shaped skeleton shown while the round/draft loads. */
 function BoardSkeleton() {
@@ -457,7 +458,7 @@ export default function Pairings() {
   const submitPick = () =>
     run(async () => {
       await draftApi.submitDraftPick({ roundId, team: actingTeam, playerIds: selected });
-      navigator.vibrate?.(40);
+      hapticBump();
     }, "Pick failed");
   const doUndo = () => run(() => draftApi.undoDraftPick({ roundId, team: undoTeam! }), "Undo failed");
 
@@ -542,7 +543,7 @@ export default function Pairings() {
               const count = draft?.totalMatches ?? 0;
               run(async () => {
                 await draftApi.finalizePairingDraft({ roundId });
-                navigator.vibrate?.([30, 40, 30]);
+                hapticSuccess();
                 showToast({
                   variant: "success",
                   message: `${count} match${count === 1 ? "" : "es"} created`,

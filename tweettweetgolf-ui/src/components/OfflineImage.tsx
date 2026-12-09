@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import type { ImgHTMLAttributes } from "react";
+import { getCachedImageUrl, isCacheableImage } from "../utils/imageCache";
 
 type OfflineImageProps = ImgHTMLAttributes<HTMLImageElement> & {
   fallbackIcon?: string; // Emoji or text to show when image fails
@@ -34,7 +35,10 @@ export default function OfflineImage({
   const [isLoaded, setIsLoaded] = useState(false);
   const [displayedSrc, setDisplayedSrc] = useState<string | undefined>(src);
   const [triedFallbackSrc, setTriedFallbackSrc] = useState(false);
-  const [effectiveSrc, setEffectiveSrc] = useState<string | undefined>(src);
+  // iOS app: Storage logos come from the on-device cache (utils/imageCache),
+  // so they still show with no signal. Until it resolves, src stays empty.
+  const cacheable = isCacheableImage(displayedSrc);
+  const [effectiveSrc, setEffectiveSrc] = useState<string | undefined>(isCacheableImage(src) ? undefined : src);
 
   // Reset state when src changes
   useEffect(() => {
@@ -56,6 +60,7 @@ export default function OfflineImage({
   useEffect(() => {
     if (!displayedSrc) return;
     if (isLazy) return; // lazy images load natively when scrolled into view
+    if (cacheable) return; // the cache effect below loads these
     let cancelled = false;
     const loader = new Image();
     try {
@@ -87,8 +92,21 @@ export default function OfflineImage({
 
   // Keep effectiveSrc in sync with displayedSrc by default
   useEffect(() => {
-    setEffectiveSrc(displayedSrc);
-  }, [displayedSrc]);
+    setEffectiveSrc(cacheable ? undefined : displayedSrc);
+  }, [displayedSrc, cacheable]);
+
+  // iOS app: serve Storage images from the on-device cache (download + save on
+  // first view). If it's neither cached nor reachable, hand the plain URL to
+  // <img>, whose onError then walks the usual fallbacks.
+  useEffect(() => {
+    if (!cacheable || !displayedSrc) return;
+    let cancelled = false;
+    getCachedImageUrl(displayedSrc).then(
+      (url) => { if (!cancelled) setEffectiveSrc(url); },
+      () => { if (!cancelled) setEffectiveSrc(displayedSrc); }
+    );
+    return () => { cancelled = true; };
+  }, [displayedSrc, cacheable]);
 
   // On iOS Chrome (CriOS) some cached images / service-worker races occur.
   // Workaround: fetch the image via fetch() with no-store and convert to blob URL,

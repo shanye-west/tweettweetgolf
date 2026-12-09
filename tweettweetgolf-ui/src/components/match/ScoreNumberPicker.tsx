@@ -1,4 +1,5 @@
 import { memo, useState, useCallback, useRef, useEffect, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { hapticTap } from "../../utils/haptics";
 
 export interface ScoreNumberPickerProps {
   value: number | "";
@@ -21,9 +22,7 @@ export const ScoreNumberPicker = memo(function ScoreNumberPicker({
 
   // Trigger haptic feedback
   const haptic = useCallback(() => {
-    if (navigator.vibrate) {
-      navigator.vibrate(10);
-    }
+    hapticTap();
   }, []);
 
   const handleNumberClick = useCallback((num: number) => {
