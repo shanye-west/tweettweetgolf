@@ -69,6 +69,10 @@ class BouncyBridgeViewController: CAPBridgeViewController {
         webView?.scrollView.bounces = true
         webView?.scrollView.alwaysBounceVertical = true
         webView?.scrollView.alwaysBounceHorizontal = false
+        // Edge-swipe back/forward through the router's history, like Safari.
+        // (Swipes are popstate navigations, so the page-slide view transition
+        // — only started by the in-app back button — doesn't double up.)
+        webView?.allowsBackForwardNavigationGestures = true
     }
 }
 

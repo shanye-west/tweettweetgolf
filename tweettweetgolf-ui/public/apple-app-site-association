@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["8954SCC88K.com.tweettweetgolf.app"],
+        "components": [
+          { "/": "/__/*", "exclude": true, "comment": "Firebase Auth handlers (password reset etc.) stay in the browser" },
+          { "/": "*" }
+        ]
+      }
+    ]
+  }
+}

@@ -49,11 +49,22 @@
     ],
     "rewrites": [
       {
+        "source": "/.well-known/apple-app-site-association",
+        "destination": "/apple-app-site-association"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }
     ],
     "headers": [
+      {
+        "source": "{/.well-known/apple-app-site-association,/apple-app-site-association}",
+        "headers": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Cache-Control", "value": "no-cache" }
+        ]
+      },
       {
         "source": "/assets/**",
         "headers": [

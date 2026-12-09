@@ -8,6 +8,7 @@ import "./index.css";
 import "./firebase";
 import { isNativeApp } from "./native";
 import { listenForNativeNotificationTaps } from "./messaging";
+import { listenForAppLinks } from "./deepLinks";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { recoverFromStaleChunk } from "./utils/swRecovery";
 import { lazyWithRecovery } from "./utils/lazyWithRecovery";
@@ -115,6 +116,8 @@ if (!isNativeApp()) registerSW({
 
 // Native app: tapping a push notification opens its deep link.
 listenForNativeNotificationTaps((path) => void router.navigate(path));
+// Native app: tweettweetgolfapp.web.app links tapped elsewhere open their page.
+listenForAppLinks((path) => void router.navigate(path));
 
 // Light status-bar text over the navy header in the native app.
 if (isNativeApp()) void StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
