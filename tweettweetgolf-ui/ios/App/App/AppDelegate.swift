@@ -58,6 +58,20 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
 }
 
+// Capacitor's view controller, with iOS rubber-band bounce on every page.
+// WKWebView only bounces when the content is taller than the screen, so short
+// pages felt stuck; alwaysBounceVertical makes them bounce at top and bottom
+// too. Main.storyboard uses this class instead of CAPBridgeViewController.
+// (Lives in this file so it's compiled without touching the Xcode project.)
+class BouncyBridgeViewController: CAPBridgeViewController {
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        webView?.scrollView.bounces = true
+        webView?.scrollView.alwaysBounceVertical = true
+        webView?.scrollView.alwaysBounceHorizontal = false
+    }
+}
+
 // Newer iOS versions refuse to launch apps that don't use the scene lifecycle.
 // The window and Capacitor's view controller come from Main.storyboard (see
 // UIApplicationSceneManifest in Info.plist); URL and universal-link opens are
