@@ -23,6 +23,10 @@ const config: CapacitorConfig = {
       backgroundColor: "#10243A",
       showSpinner: false,
     },
+    FirebaseMessaging: {
+      // Show the banner even while the app is open.
+      presentationOptions: ["badge", "sound", "alert"],
+    },
     StatusBar: {
       // "DARK" = light text, for the navy header.
       style: "DARK",

@@ -1,4 +1,5 @@
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
+import { refreshPushRegistration } from "../messaging";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { BrandMark, Wordmark } from "../components/BrandMark";
 import { Flag, History, House, LogIn, UserRound, Users, WifiOff } from "lucide-react";
@@ -66,6 +67,19 @@ export default function Shell() {
     }
     return refreshApp();
   };
+
+  // Keep this device's push registration healthy: tokens can rotate or be
+  // killed on Apple's side. Throttled inside; never prompts.
+  const playerId = player?.id;
+  useEffect(() => {
+    if (!playerId) return;
+    void refreshPushRegistration();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refreshPushRegistration();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [playerId]);
 
   const active = sectionOf(pathname);
   const hideNav = pathname.startsWith("/admin") || pathname === "/login";

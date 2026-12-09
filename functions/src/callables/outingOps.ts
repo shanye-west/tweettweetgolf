@@ -6,7 +6,10 @@
  */
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue, type DocumentReference } from "firebase-admin/firestore";
+import * as logger from "firebase-functions/logger";
 import { requirePlayer } from "../helpers/adminAuth.js";
+import { notify } from "../messaging/notify.js";
+import { addedPlayers, finalSummary, nameList, shortDate, teeTimeLabel } from "../outings/notifications.js";
 import {
   cardId,
   isValidDate,
@@ -176,10 +179,75 @@ export const saveOuting = onCall(async (request) => {
       ...outing,
       ...(existing ? { updatedAt: FieldValue.serverTimestamp() } : { createdAt: FieldValue.serverTimestamp() }),
     }, { merge: true });
-    return { outingId: ref.id, revision: outing.revision };
+    const callerName = (playerDocs.get(caller.playerId)?.displayName as string | undefined) ?? "Someone";
+    return {
+      outingId: ref.id,
+      revision: outing.revision,
+      added: addedPlayers(existing?.playerIds ?? [], outing.playerIds, caller.playerId),
+      outing,
+      callerName,
+    };
   });
-  return { success: true, ...result };
+  const { added, outing, callerName, ...saved } = result;
+  await notifyAddedPlayers(saved.outingId, outing, added, callerName);
+  return { success: true, ...saved };
 });
+
+/** "Bob added you to a round" → each newly added player. Best-effort. */
+async function notifyAddedPlayers(outingId: string, outing: Outing, added: string[], callerName: string) {
+  try {
+    for (const id of added) {
+      const tee = teeTimeLabel(outing.groups.find((g) => g.playerIds.includes(id))?.teeTime ?? "");
+      await notify([id], {
+        category: "roundInvite",
+        title: `${callerName} added you to a round`,
+        body: [outing.course.name, shortDate(outing.date), tee].filter(Boolean).join(" · "),
+        link: `/rounds/${outingId}`,
+      });
+    }
+  } catch (e) {
+    logger.error("saveOuting notify failed", e);
+  }
+}
+
+/**
+ * A round just went final: participants get their score and the leaders;
+ * every other member gets "friends posted a round". Best-effort.
+ */
+async function notifyRoundFinal(outingId: string) {
+  try {
+    const snap = await db().collection("outings").doc(outingId).get();
+    const outing = snap.data() as Outing | undefined;
+    if (!outing) return;
+    const results = outing.results ?? {};
+    const summary = finalSummary(outing, results);
+    const link = `/rounds/${outingId}`;
+    const played = outing.playerIds.filter((id) => (results[id]?.thru ?? 0) > 0);
+    if (played.length === 0) return; // finalized with no scores: nothing to announce
+
+    for (const id of outing.playerIds) {
+      await notify([id], {
+        category: "roundFinal",
+        title: `Final: ${outing.name}`,
+        body: [summary.yourLine.get(id), summary.leaders].filter(Boolean).join(". "),
+        link,
+      });
+    }
+
+    const inRound = new Set(outing.playerIds);
+    const members = await db().collection("players").select("authUid").get();
+    const others = members.docs.filter((d) => !inRound.has(d.id) && d.data().authUid).map((d) => d.id);
+    const names = outing.players.filter((p) => played.includes(p.id)).map((p) => p.name);
+    await notify(others, {
+      category: "friendRound",
+      title: `${nameList(names)} posted a round at ${outing.course.name}`,
+      body: summary.leaders,
+      link,
+    });
+  } catch (e) {
+    logger.error("setOutingStatus notify failed", e);
+  }
+}
 
 async function loadManaged(
   request: Parameters<typeof requirePlayer>[0],
@@ -202,12 +270,22 @@ export const setOutingStatus = onCall(async (request) => {
   const { ref } = await loadManaged(request, "setOutingStatus");
   const status = request.data?.status;
   check(status === "live" || status === "final", "Invalid status.", "invalid-argument");
-  return db().runTransaction(async (tx) => {
-    const outing = (await tx.get(ref)).data() as Outing;
+  const result = await db().runTransaction(async (tx) => {
+    const outing = (await tx.get(ref)).data() as Outing & { finalNotifiedAt?: unknown };
     check(outing.revision === request.data.revision, "The round changed. Refresh and try again.");
-    tx.update(ref, { status, revision: outing.revision + 1, updatedAt: FieldValue.serverTimestamp() });
-    return { success: true, revision: outing.revision + 1 };
+    // Announce a round's results once: reopening to fix a score and
+    // finalizing again doesn't re-notify everyone.
+    const announce = status === "final" && outing.status !== "final" && !outing.finalNotifiedAt;
+    tx.update(ref, {
+      status,
+      revision: outing.revision + 1,
+      updatedAt: FieldValue.serverTimestamp(),
+      ...(announce ? { finalNotifiedAt: FieldValue.serverTimestamp() } : {}),
+    });
+    return { revision: outing.revision + 1, announce };
   });
+  if (result.announce) await notifyRoundFinal(ref.id);
+  return { success: true, revision: result.revision };
 });
 
 /** Delete a round. Organizers may only delete rounds with no scores; admins any. Data: { outingId } */

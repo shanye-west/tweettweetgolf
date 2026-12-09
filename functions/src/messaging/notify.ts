@@ -16,7 +16,7 @@
  */
 
 import { getFirestore, FieldValue, FieldPath, Timestamp } from "firebase-admin/firestore";
-import { getMessaging } from "firebase-admin/messaging";
+import { getMessaging, type Message } from "firebase-admin/messaging";
 import type { NotificationCategory } from "../types.js";
 
 /** Per-player opt-out map: category -> whether the player wants it. */
@@ -35,6 +35,10 @@ export const DEFAULT_NOTIFICATION_PREFS: Record<NotificationCategory, boolean> =
   matchResult: true,
   matchLeadChange: false,
   tournament: true,
+  roundInvite: true,
+  roundFinal: true,
+  friendRound: true,
+  birdieAlert: true,
 };
 
 /** Whether a player should receive a given category (explicit pref else default). */
@@ -124,16 +128,80 @@ export function tokensToPrune(
   return dead;
 }
 
-/** Load every registered device token for the given players (chunked `in` query). */
-async function loadTokensForPlayers(playerIds: string[]): Promise<string[]> {
-  const tokens: string[] = [];
+/** A registered device and how to reach it. */
+export interface DeviceToken {
+  token: string;
+  platform: "web" | "ios";
+}
+
+export interface PushContent {
+  title: string;
+  body: string;
+  link: string;
+  category: string;
+}
+
+/**
+ * Pure: one FCM message per device.
+ *
+ * - PWA (web) devices get a DATA-ONLY message, which the service worker
+ *   renders. A `notification` payload would be auto-shown by the SDK AND by
+ *   our handler, so it would appear twice.
+ * - Native iOS devices get a `notification` payload so iOS shows the alert
+ *   itself (there's no service worker), plus the link in data for tap handling.
+ */
+export function buildPushMessages(devices: DeviceToken[], content: PushContent): Message[] {
+  const data = { title: content.title, body: content.body, link: content.link, category: content.category };
+  return devices.map(({ token, platform }) =>
+    platform === "ios"
+      ? {
+        token,
+        notification: { title: content.title, body: content.body },
+        data: { link: content.link, category: content.category },
+        apns: { payload: { aps: { sound: "default" } } },
+      }
+      : { token, data }
+  );
+}
+
+/**
+ * Send to devices (chunks of 500) and delete the tokens FCM says are dead.
+ * Returns how many FCM accepted and the distinct error codes.
+ */
+export async function sendPush(
+  devices: DeviceToken[],
+  content: PushContent
+): Promise<{ accepted: number; errors: string[]; pruned: number }> {
+  let accepted = 0;
+  const errors = new Set<string>();
+  const dead: string[] = [];
+  for (let i = 0; i < devices.length; i += 500) {
+    const chunk = devices.slice(i, i + 500);
+    const res = await getMessaging().sendEach(buildPushMessages(chunk, content));
+    accepted += res.successCount;
+    res.responses.forEach((r) => {
+      if (!r.success) errors.add(r.error?.code ?? "messaging/unknown-error");
+    });
+    dead.push(...tokensToPrune(res.responses, chunk.map((d) => d.token)));
+  }
+  if (dead.length > 0) {
+    const batch = db().batch();
+    dead.forEach((tok) => batch.delete(db().collection("pushTokens").doc(tok)));
+    await batch.commit();
+  }
+  return { accepted, errors: [...errors], pruned: dead.length };
+}
+
+/** Load every registered device for the given players (chunked `in` query). */
+export async function loadTokensForPlayers(playerIds: string[]): Promise<DeviceToken[]> {
+  const tokens: DeviceToken[] = [];
   for (let i = 0; i < playerIds.length; i += 30) {
     const chunk = playerIds.slice(i, i + 30);
     if (chunk.length === 0) continue;
     const snap = await db().collection("pushTokens").where("playerId", "in", chunk).get();
     snap.docs.forEach((d) => {
-      const token = d.data().token;
-      if (typeof token === "string" && token) tokens.push(token);
+      const { token, platform } = d.data();
+      if (typeof token === "string" && token) tokens.push({ token, platform: platform === "ios" ? "ios" : "web" });
     });
   }
   return tokens;
@@ -192,31 +260,16 @@ export async function notify(recipientPlayerIds: string[], payload: NotifyPayloa
   }
   await historyBatch.commit();
 
-  // 2. Web push to each registered device. We send DATA-ONLY messages (no
-  // `notification` payload) and render them ourselves in the service worker's
-  // onBackgroundMessage / the client's onMessage. This is deliberate: a
-  // `notification` payload would be auto-displayed by the SDK in the background
-  // AND re-shown by our handler, producing duplicate notifications.
-  const tokens = await loadTokensForPlayers(eligible);
-  if (tokens.length === 0) return;
-
-  const res = await getMessaging().sendEachForMulticast({
-    tokens,
-    data: {
-      title: payload.title,
-      body: payload.body,
-      link: payload.link,
-      category: payload.category,
-    },
+  // 2. Push to each registered device (see buildPushMessages for why web and
+  // iOS payloads differ), then 3. prune tokens FCM reports as dead.
+  const devices = await loadTokensForPlayers(eligible);
+  if (devices.length === 0) return;
+  await sendPush(devices, {
+    title: payload.title,
+    body: payload.body,
+    link: payload.link,
+    category: payload.category,
   });
-
-  // 3. Prune dead tokens so we stop sending to uninstalled/expired devices.
-  const dead = tokensToPrune(res.responses, tokens);
-  if (dead.length > 0) {
-    const pruneBatch = db().batch();
-    dead.forEach((tok) => pruneBatch.delete(db().collection("pushTokens").doc(tok)));
-    await pruneBatch.commit();
-  }
 }
 
 /**

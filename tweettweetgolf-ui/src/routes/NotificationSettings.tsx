@@ -26,6 +26,10 @@ const DEFAULT_PREFS: Record<NotificationCategory, boolean> = {
   matchResult: true,
   matchLeadChange: false,
   tournament: true,
+  roundInvite: true,
+  roundFinal: true,
+  friendRound: true,
+  birdieAlert: true,
 };
 
 const CATEGORIES: { key: NotificationCategory; label: string; description: string }[] = [

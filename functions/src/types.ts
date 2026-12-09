@@ -635,13 +635,20 @@ export type NotificationCategory =
   | "sportsbook"
   | "matchResult"
   | "matchLeadChange"
-  | "tournament";
+  | "tournament"
+  // Friends-app rounds:
+  | "roundInvite" // someone added you to a round
+  | "roundFinal" // a round you played in was finalized
+  | "friendRound" // a round you weren't in was finalized
+  | "birdieAlert"; // a birdie or better in a live round you're in
 
 /** A registered web-push device token for a player (doc id === the token). */
 export interface PushTokenDoc {
   token: string;       // FCM registration token (also the doc id)
   playerId: string;    // player doc id this device belongs to
   userAgent?: string | null;
+  /** "ios" = native app (gets a visible APNs alert); absent/"web" = PWA (data-only). */
+  platform?: "web" | "ios";
   createdAt?: Timestamp | FieldValue;
   lastSeenAt?: Timestamp | FieldValue;
 }

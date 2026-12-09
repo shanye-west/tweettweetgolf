@@ -1,4 +1,5 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { ScanFace } from "lucide-react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { Button } from "../components/ui/button";
@@ -6,6 +7,16 @@ import { inputClass } from "../components/admin/inputStyles";
 import { Panel, PageLoading } from "../invitational/ui";
 import { membersApi, parseIndexInput } from "../api/members";
 import { getErrorMessage } from "../api/errors";
+import {
+  biometryLabel,
+  hasSavedLogin,
+  offerDeclined,
+  saveLogin,
+  forgetLogin,
+  setOfferDeclined,
+  unlockSavedLogin,
+  type BiometryLabel,
+} from "../biometrics";
 
 type Mode = "login" | "signup" | "forgot";
 
@@ -104,6 +115,24 @@ export default function Login() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [busy, setBusy] = useState(false);
+  // Native app: "Face ID" / "Touch ID" when available, and whether a login is saved for it.
+  const [bioLabel, setBioLabel] = useState<BiometryLabel | null>(null);
+  const [bioSaved, setBioSaved] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const label = await biometryLabel();
+      const saved = label ? await hasSavedLogin() : false;
+      if (!cancelled) {
+        setBioLabel(label);
+        setBioSaved(saved);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   if (player) {
     const from = (location.state as { from?: string } | null)?.from;
@@ -116,6 +145,47 @@ export default function Login() {
     setError("");
     setSuccess("");
   };
+
+  /** After a password sign-in: keep a saved login current, or offer to save one. */
+  async function afterPasswordSignIn(signedInEmail: string, signedInPassword: string) {
+    if (!bioLabel) return;
+    if (bioSaved) {
+      // They may have changed their password; keep the saved copy working.
+      await saveLogin(signedInEmail, signedInPassword).catch(() => {});
+      return;
+    }
+    if (offerDeclined()) return;
+    if (confirm(`Use ${bioLabel} to sign in next time?`)) {
+      await saveLogin(signedInEmail, signedInPassword).catch(() => {});
+    } else {
+      setOfferDeclined();
+    }
+  }
+
+  async function signInWithBiometrics() {
+    if (!bioLabel) return;
+    setError("");
+    setSuccess("");
+    const saved = await unlockSavedLogin(bioLabel);
+    if (!saved) return; // cancelled or not recognised: the form is still there
+    setBusy(true);
+    try {
+      const r = await login(saved.email, saved.password);
+      if (!r.success) {
+        if (r.error === "Invalid email or password") {
+          // Password changed elsewhere: drop the stale copy.
+          await forgetLogin();
+          setBioSaved(false);
+          setEmail(saved.email);
+          setError(`Your saved ${bioLabel} login no longer works. Sign in with your password to set it up again.`);
+        } else {
+          setError(r.error || "Something went wrong");
+        }
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -136,6 +206,7 @@ export default function Login() {
         // On success onAuthStateChanged sets user/player; this page then shows
         // the join step (no player yet) or redirects (member).
         if (!r.success) setError(r.error || "Something went wrong");
+        else await afterPasswordSignIn(email.trim(), password);
       }
     } finally {
       setBusy(false);
@@ -152,6 +223,14 @@ export default function Login() {
           <JoinClub />
         ) : (
           <form onSubmit={submit} className="space-y-4">
+            {mode === "login" && bioLabel && bioSaved && (
+              <>
+                <Button type="button" className="w-full" disabled={busy} onClick={() => void signInWithBiometrics()}>
+                  <ScanFace className="mr-2 h-4 w-4" /> Sign in with {bioLabel}
+                </Button>
+                <p className="text-center text-xs text-muted-foreground">or use your password</p>
+              </>
+            )}
             <LabeledInput
               id="email"
               label="Email"

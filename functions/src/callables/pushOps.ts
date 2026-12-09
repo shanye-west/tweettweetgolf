@@ -13,7 +13,7 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { info } from "firebase-functions/logger";
 import { requireAdmin, requirePlayer } from "../helpers/adminAuth.js";
-import { tokensToPrune } from "../messaging/notify.js";
+import { loadTokensForPlayers, sendPush } from "../messaging/notify.js";
 import type { NotificationCategory } from "../types.js";
 
 function db() {
@@ -26,41 +26,20 @@ export const sendTestPush = onCall({ timeoutSeconds: 60 }, async (request: Calla
   // Give the caller time to put the PWA in the background. Foreground pushes
   // appear as in-app toasts, rather than system notifications.
   await new Promise<void>((resolve) => setTimeout(resolve, 10_000));
-  const snap = await db().collection("pushTokens").where("playerId", "==", playerId).get();
-  const tokens = [...new Set(snap.docs.map((doc) => doc.data().token)
-    .filter((token): token is string => typeof token === "string" && token.length > 0))];
-  if (!tokens.length) {
+  const devices = await loadTokensForPlayers([playerId]);
+  if (!devices.length) {
     throw new HttpsError("failed-precondition", "No registered devices found. Turn notifications off and back on, then retry.");
   }
-  let accepted = 0;
-  const errors = new Set<string>();
-  const dead: string[] = [];
-  for (let i = 0; i < tokens.length; i += 500) {
-    const chunk = tokens.slice(i, i + 500);
-    const result = await getMessaging().sendEachForMulticast({
-      tokens: chunk,
-      data: {
-        title: "Tweet Tweet Golf test notification",
-        body: "Push notifications are working on this device. Only you received this test.",
-        link: "/settings/notifications",
-        category: "test",
-      },
-    });
-    accepted += result.successCount;
-    result.responses.forEach((response) => {
-      if (!response.success) errors.add(response.error?.code ?? "messaging/unknown-error");
-    });
-    dead.push(...tokensToPrune(result.responses, chunk));
-  }
-  // Drop tokens FCM says are permanently dead (same rule notify() applies), so a
-  // leftover from an old install doesn't keep failing every future test.
-  if (dead.length > 0) {
-    const batch = db().batch();
-    dead.forEach((token) => batch.delete(db().collection("pushTokens").doc(token)));
-    await batch.commit();
-  }
+  // sendPush also drops tokens FCM says are permanently dead, so a leftover
+  // from an old install doesn't keep failing every future test.
+  const sent = await sendPush(devices, {
+    title: "Tweet Tweet Golf test notification",
+    body: "Push notifications are working on this device. Only you received this test.",
+    link: "/me/notifications",
+    category: "test",
+  });
   // FCM acceptance is not proof that the phone displayed a notification.
-  const result = { accepted, failed: tokens.length - accepted, errors: [...errors], pruned: dead.length };
+  const result = { accepted: sent.accepted, failed: devices.length - sent.accepted, errors: sent.errors, pruned: sent.pruned };
   info("Admin test push result", { playerId, ...result });
   return result;
 });
@@ -72,6 +51,10 @@ const NOTIFICATION_CATEGORIES: NotificationCategory[] = [
   "matchResult",
   "matchLeadChange",
   "tournament",
+  "roundInvite",
+  "roundFinal",
+  "friendRound",
+  "birdieAlert",
 ];
 
 /** Validate and return the FCM registration token from the request. */
@@ -118,6 +101,7 @@ export const registerPushToken = onCall(async (request: CallableRequest) => {
   const { playerId } = await requirePlayer(request, "registerPushToken", { maxCalls: 30, windowSeconds: 60 });
   const token = requireToken(request.data);
   const userAgent = (request.data as { userAgent?: unknown } | null)?.userAgent;
+  const platform = (request.data as { platform?: unknown } | null)?.platform === "ios" ? "ios" : "web";
   const ref = db().collection("pushTokens").doc(token);
 
   if (!(await isTokenAlive(token))) {
@@ -131,6 +115,7 @@ export const registerPushToken = onCall(async (request: CallableRequest) => {
       token,
       playerId,
       userAgent: typeof userAgent === "string" ? userAgent.slice(0, 512) : null,
+      platform,
       createdAt: FieldValue.serverTimestamp(),
       lastSeenAt: FieldValue.serverTimestamp(),
     },

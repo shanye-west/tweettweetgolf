@@ -31,9 +31,11 @@ Do **not** re-export the Cup engine (`functions/src/index.ts`) wholesale; bring 
 **Native iOS app (Capacitor 7).** `tweettweetgolf-ui/ios/` wraps the same built web app (`dist/`) in a native shell. It uses Swift Package Manager, so no CocoaPods; the project was unpacked from Capacitor's SPM template because `cap add ios --packagemanager SPM` in 7.x lowercases the flag and demands CocoaPods anyway.
 - **Commands:** `npm run ios:sync` builds and copies into `ios/`; `npm run ios` also opens Xcode. Bundle id: `com.tweettweetgolf.app` (`capacitor.config.ts` and the Xcode project).
 - **Native-only behaviour, via `isNativeApp()` in `src/native.ts`:**
-  - Auth uses `initializeAuth` with IndexedDB persistence instead of `getAuth`, which can hang in WKWebView.
+  - Auth uses `initializeAuth` instead of `getAuth`, which can hang in WKWebView. The session is stored in the iOS Keychain (`src/keychainPersistence.ts`), because iOS can purge WebView storage and that signed players out. IndexedDB is listed second only so older sessions migrate. Never call `setPersistence` in the native app.
+  - Face ID / Touch ID sign-in (`src/biometrics.ts`, `@capgo/capacitor-native-biometric`): after a password sign-in the app offers to save the email and password in the Keychain. The login screen then shows "Sign in with Face ID". It can be turned off from Me. It needs `NSFaceIDUsageDescription` in Info.plist.
   - No service worker; the app updates when a new build is installed.
-  - Web push is off. Native push needs APNs, which needs a paid Apple developer account.
+  - Push is native: `@capacitor-firebase/messaging` gets an FCM token from the Firebase iOS SDK, and `registerPushToken` stores it with `platform: "ios"`. `buildPushMessages` in `messaging/notify.ts` sends iOS tokens a `notification` + APNs alert and keeps web tokens data-only. Native push needs `ios/App/App/GoogleService-Info.plist`, the `aps-environment` entitlement (`App/App.entitlements`), the APNs auth key uploaded in Firebase console → Cloud Messaging, and the APNs token forwarding in `AppDelegate.swift`. The plugin calls `FirebaseApp.configure()`, so the app crashes at launch without the plist.
+  - Round notifications (`outings/notifications.ts` + `notify()`): `roundInvite` (added to a round, from `saveOuting`), `roundFinal` / `friendRound` (sent once when a round first goes final, from `setOutingStatus`, guarded by `finalNotifiedAt`), and `birdieAlert` (birdie or better while live, from `onOutingCardWrite`). Players toggle them on `/me/notifications`.
   - Install prompts are hidden.
 - **Xcode 27 / iOS 27 requirements:**
   - The minimum iOS version is 15.0, set in both the Xcode project and `CapApp-SPM/Package.swift`. Xcode 27 rejects 14.

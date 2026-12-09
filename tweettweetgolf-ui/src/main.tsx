@@ -7,6 +7,7 @@ import "@fontsource-variable/archivo/wdth.css";
 import "./index.css";
 import "./firebase";
 import { isNativeApp } from "./native";
+import { listenForNativeNotificationTaps } from "./messaging";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { recoverFromStaleChunk } from "./utils/swRecovery";
 import { lazyWithRecovery } from "./utils/lazyWithRecovery";
@@ -27,6 +28,7 @@ const MyRounds = lazyWithRecovery(() => import("./rounds/MyRounds"));
 const FriendsPage = lazyWithRecovery(() => import("./rounds/FriendsPage"));
 const FriendProfilePage = lazyWithRecovery(() => import("./rounds/PlayerProfile"));
 const MePage = lazyWithRecovery(() => import("./rounds/MePage"));
+const NotificationsPage = lazyWithRecovery(() => import("./rounds/NotificationsPage"));
 const OutingPage = lazyWithRecovery(() => import("./rounds/OutingPage"));
 const OutingEdit = lazyWithRecovery(() => import("./rounds/OutingEdit"));
 const GroupCard = lazyWithRecovery(() => import("./rounds/GroupCard"));
@@ -48,6 +50,8 @@ const router = createBrowserRouter([
       { path: "friends/:playerId", element: <FriendProfilePage /> },
       { path: "me", element: <MePage /> },
       { path: "me/edit", element: <Profile /> },
+      { path: "me/notifications", element: <NotificationsPage /> },
+      { path: "settings/notifications", element: <Navigate to="/me/notifications" replace /> },
       { path: "rounds/new", element: <OutingEdit /> },
       { path: "rounds/:outingId", element: <OutingPage /> },
       { path: "rounds/:outingId/edit", element: <OutingEdit /> },
@@ -108,6 +112,9 @@ if (!isNativeApp()) registerSW({
     }
   },
 });
+
+// Native app: tapping a push notification opens its deep link.
+listenForNativeNotificationTaps((path) => void router.navigate(path));
 
 // Light status-bar text over the navy header in the native app.
 if (isNativeApp()) void StatusBar.setStyle({ style: Style.Dark }).catch(() => {});

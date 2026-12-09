@@ -1,12 +1,56 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { ChevronRight, Download, LogOut, Pencil, Shield } from "lucide-react";
+import { Bell, ChevronRight, Download, LogOut, Pencil, ScanFace, Shield } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useInstallPrompt } from "../hooks/useInstallPrompt";
 import { InstallGuideModal } from "../components/InstallGuideModal";
 import { isStandalone } from "../messaging";
 import { PageLoading, Panel, SectionTitle } from "../invitational/ui";
 import { PlayerProfileView } from "./PlayerProfile";
+import { Switch } from "../components/ui/switch";
+import { biometryLabel, forgetLogin, hasSavedLogin, type BiometryLabel } from "../biometrics";
+
+/**
+ * Native app: shows whether Face ID / Touch ID sign-in is set up. Turning it
+ * on needs the password, so it points to the next password sign-in; turning
+ * it off deletes the saved login from the Keychain.
+ */
+function BiometricRow() {
+  const [label, setLabel] = useState<BiometryLabel | null>(null);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const l = await biometryLabel();
+      const s = l ? await hasSavedLogin() : false;
+      if (!cancelled) {
+        setLabel(l);
+        setSaved(s);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  if (!label) return null;
+  const onChange = async (on: boolean) => {
+    if (on) {
+      alert(`To turn on ${label}, sign out and sign back in with your password. You'll be asked then.`);
+      return;
+    }
+    await forgetLogin();
+    setSaved(false);
+  };
+  return (
+    <div className="flex w-full items-center gap-3 px-4 py-3 text-sm font-medium">
+      <span className="text-muted-foreground">
+        <ScanFace className="h-4 w-4" />
+      </span>
+      <span className="flex-1">Sign in with {label}</span>
+      <Switch checked={saved} onCheckedChange={(v) => void onChange(v)} aria-label={`Sign in with ${label}`} />
+    </div>
+  );
+}
 
 function SettingRow({ icon, children, to, onClick }: { icon: ReactNode; children: ReactNode; to?: string; onClick?: () => void }) {
   const cls = "flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium";
@@ -55,6 +99,10 @@ export default function MePage() {
             <SettingRow icon={<Pencil className="h-4 w-4" />} to="/me/edit">
               Name, handicap index and GHIN
             </SettingRow>
+            <SettingRow icon={<Bell className="h-4 w-4" />} to="/me/notifications">
+              Notifications
+            </SettingRow>
+            <BiometricRow />
             {!isStandalone() && (
               <SettingRow icon={<Download className="h-4 w-4" />} onClick={openGuide}>
                 Add the app to your home screen
@@ -68,7 +116,11 @@ export default function MePage() {
             <SettingRow
               icon={<LogOut className="h-4 w-4" />}
               onClick={() => {
-                if (confirm("Sign out? You'll need to sign back in to enter scores.")) void logout();
+                if (confirm("Sign out? You'll need to sign back in to enter scores.")) {
+                  // Clear the offer opt-out so the next password sign-in can offer Face ID again.
+                  localStorage.removeItem("tweettweetgolf:biometric-offer-declined");
+                  void logout();
+                }
               }}
             >
               Sign out

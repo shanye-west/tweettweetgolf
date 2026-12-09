@@ -14,7 +14,7 @@ vi.mock("firebase-admin/firestore", () => ({
   }),
   FieldValue: { serverTimestamp: () => "ts" },
 }));
-vi.mock("firebase-admin/messaging", () => ({ getMessaging: () => ({ sendEachForMulticast: mocks.send, send: mocks.dryRun }) }));
+vi.mock("firebase-admin/messaging", () => ({ getMessaging: () => ({ sendEach: mocks.send, send: mocks.dryRun }) }));
 import { registerPushToken, sendTestPush } from "./pushOps.js";
 
 const request = { data: { playerId: "someone-else", tokens: ["other-token"] } } as CallableRequest;
@@ -46,8 +46,8 @@ it("ignores supplied recipients and sends only to the authenticated admin after 
   await vi.advanceTimersByTimeAsync(1);
   await expect(result).resolves.toEqual({ accepted: 1, failed: 0, errors: [], pruned: 0 });
   expect(mocks.batchCommit).not.toHaveBeenCalled();
-  expect(mocks.where).toHaveBeenCalledWith("playerId", "==", "admin-self");
-  expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ tokens: ["own-token"] }));
+  expect(mocks.where).toHaveBeenCalledWith("playerId", "in", ["admin-self"]);
+  expect(mocks.send).toHaveBeenCalledWith([expect.objectContaining({ token: "own-token" })]);
 });
 
 it("reports missing registration instead of claiming success", async () => {

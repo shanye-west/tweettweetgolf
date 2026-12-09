@@ -13,6 +13,7 @@
  */
 
 import { isNativeApp } from "./native";
+import { FirebaseMessaging } from "@capacitor-firebase/messaging";
 import {
   getMessaging,
   getToken,
@@ -26,7 +27,10 @@ import { app, functions } from "./firebase";
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY as string | undefined;
 const LOCAL_TOKEN_KEY = "tweettweetgolf:push-token";
 
-const registerPushToken = httpsCallable<{ token: string; userAgent?: string }, { success: boolean; valid?: boolean }>(
+const registerPushToken = httpsCallable<
+  { token: string; userAgent?: string; platform?: "web" | "ios" },
+  { success: boolean; valid?: boolean }
+>(
   functions,
   "registerPushToken"
 );
@@ -94,9 +98,8 @@ export function iosBrowser(): IosBrowser {
  */
 export function pushSupport(): PushSupport {
   if (typeof window === "undefined") return "unsupported";
-  // Web push doesn't exist in the iOS WebView; native push needs a paid
-  // Apple developer account (APNs), so it's off in the app for now.
-  if (isNativeApp()) return "unsupported";
+  // The iOS app uses native push (APNs via FCM); see the native* helpers below.
+  if (isNativeApp()) return "ok";
   const ios = isIOS();
   if (ios && !isStandalone()) return "ios-needs-install";
   if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
@@ -107,6 +110,8 @@ export function pushSupport(): PushSupport {
 
 /** Best-effort read of whether push is currently on for this device. */
 export function isPushEnabledLocally(): boolean {
+  // WKWebView has no Notification API; the saved token is the signal there.
+  if (isNativeApp()) return !!localStorage.getItem(LOCAL_TOKEN_KEY);
   if (typeof window === "undefined" || !("Notification" in window)) return false;
   return Notification.permission === "granted" && !!localStorage.getItem(LOCAL_TOKEN_KEY);
 }
@@ -115,6 +120,7 @@ export type EnableResult = { ok: true; confirmed: boolean } | { ok: false; reaso
 
 /** Request permission, mint an FCM token, and register it server-side. */
 export async function enablePush(): Promise<EnableResult> {
+  if (isNativeApp()) return enableNativePush();
   const support = pushSupport();
   if (support !== "ok") return { ok: false, reason: support };
   if (!VAPID_KEY) return { ok: false, reason: "missing-vapid" };
@@ -194,6 +200,7 @@ function describeError(err: unknown): string {
  */
 export function refreshPushRegistration(opts: { force?: boolean } = {}): Promise<string> {
   if (refreshInFlight) return refreshInFlight;
+  if (isNativeApp()) return refreshNativePush(opts);
   if (!VAPID_KEY || pushSupport() !== "ok" || !isPushEnabledLocally()) {
     return Promise.resolve("skipped (push not enabled on this device)");
   }
@@ -316,8 +323,12 @@ export async function getPushDiagnostics(): Promise<string[]> {
 export async function disablePush(): Promise<void> {
   const token = localStorage.getItem(LOCAL_TOKEN_KEY);
   try {
-    const messaging = await messagingIfSupported();
-    if (messaging) await deleteToken(messaging);
+    if (isNativeApp()) {
+      if (token) await FirebaseMessaging.deleteToken();
+    } else {
+      const messaging = await messagingIfSupported();
+      if (messaging) await deleteToken(messaging);
+    }
   } catch {
     /* token may already be gone — ignore */
   }
@@ -329,4 +340,77 @@ export async function disablePush(): Promise<void> {
     }
   }
   localStorage.removeItem(LOCAL_TOKEN_KEY);
+}
+
+// ---------------------------------------------------------------------------
+// Native iOS push. The app gets an FCM token from the Firebase iOS SDK (which
+// wraps the APNs device token), and registers it with platform "ios" so the
+// server sends it a visible alert rather than the PWA's data-only message.
+// ---------------------------------------------------------------------------
+
+async function enableNativePush(): Promise<EnableResult> {
+  const { receive } = await FirebaseMessaging.requestPermissions();
+  if (receive !== "granted") return { ok: false, reason: "denied" };
+  const { token } = await FirebaseMessaging.getToken();
+  if (!token) return { ok: false, reason: "no-token" };
+  localStorage.setItem(LOCAL_TOKEN_KEY, token);
+  registerPushToken({ token, userAgent: navigator.userAgent, platform: "ios" })
+    .then(({ data }) => {
+      if (data.valid === false) void refreshPushRegistration({ force: true });
+    })
+    .catch(() => void refreshPushRegistration({ force: true }));
+  return { ok: true, confirmed: false };
+}
+
+/**
+ * Native self-heal, same contract as the web version: re-register the current
+ * token (it can rotate), and mint a new one if the server says it's dead.
+ */
+function refreshNativePush(opts: { force?: boolean }): Promise<string> {
+  if (!isPushEnabledLocally()) return Promise.resolve("skipped (push not enabled on this device)");
+  if (!opts.force && Date.now() - lastRefreshCheck < REFRESH_CHECK_INTERVAL_MS) {
+    return Promise.resolve(lastRefreshOutcome);
+  }
+  const run = async (): Promise<string> => {
+    const { receive } = await FirebaseMessaging.checkPermissions();
+    if (receive !== "granted") {
+      // Turned off in iOS Settings: reflect that here instead of pretending.
+      await disablePush();
+      return "skipped (notifications turned off in iOS Settings)";
+    }
+    const previous = localStorage.getItem(LOCAL_TOKEN_KEY);
+    let { token } = await FirebaseMessaging.getToken();
+    let { data } = await registerPushToken({ token, userAgent: navigator.userAgent, platform: "ios" });
+    let outcome = token === previous ? "ok (token still valid)" : "ok (token had changed; re-registered)";
+    if (data.valid === false) {
+      await FirebaseMessaging.deleteToken().catch(() => {});
+      ({ token } = await FirebaseMessaging.getToken());
+      ({ data } = await registerPushToken({ token, userAgent: navigator.userAgent, platform: "ios" }));
+      outcome = data.valid === false ? "failed (replacement token rejected too)" : "repaired (token was dead; re-registered)";
+    }
+    localStorage.setItem(LOCAL_TOKEN_KEY, token);
+    if (previous && previous !== token) unregisterPushToken({ token: previous }).catch(() => {});
+    lastRefreshCheck = Date.now();
+    return outcome;
+  };
+  refreshInFlight = run()
+    .catch((err) => `failed (${describeError(err)})`)
+    .then((outcome) => {
+      lastRefreshOutcome = `${outcome} @ ${new Date().toLocaleTimeString()}`;
+      refreshInFlight = null;
+      return lastRefreshOutcome;
+    });
+  return refreshInFlight;
+}
+
+/**
+ * Native app: open a notification's deep link when the player taps it. Call
+ * once at startup with the router's navigate.
+ */
+export function listenForNativeNotificationTaps(navigate: (path: string) => void): void {
+  if (!isNativeApp()) return;
+  void FirebaseMessaging.addListener("notificationActionPerformed", (event) => {
+    const link = (event.notification.data as { link?: unknown } | undefined)?.link;
+    if (typeof link === "string" && link.startsWith("/")) navigate(link);
+  });
 }

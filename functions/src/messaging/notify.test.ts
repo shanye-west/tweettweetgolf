@@ -5,6 +5,7 @@ import {
   filterByPref,
   isCategoryEnabled,
   DEFAULT_NOTIFICATION_PREFS,
+  buildPushMessages,
   type NotificationPrefs,
 } from "./notify.js";
 
@@ -93,6 +94,10 @@ describe("isCategoryEnabled", () => {
       matchResult: true,
       matchLeadChange: false,
       tournament: true,
+      roundInvite: true,
+      roundFinal: true,
+      friendRound: true,
+      birdieAlert: true,
     });
   });
 });
@@ -124,5 +129,23 @@ describe("filterByPref", () => {
       "pOptedIn",
       "pMissing",
     ]);
+  });
+});
+
+describe("buildPushMessages", () => {
+  const content = { title: "T", body: "B", link: "/rounds/x", category: "roundInvite" };
+  it("sends web devices data-only (the service worker renders it)", () => {
+    const [m] = buildPushMessages([{ token: "w", platform: "web" }], content);
+    expect(m).toEqual({ token: "w", data: content });
+    expect("notification" in m).toBe(false);
+  });
+  it("sends iOS devices a visible alert with the link in data", () => {
+    const [m] = buildPushMessages([{ token: "i", platform: "ios" }], content);
+    expect(m).toMatchObject({
+      token: "i",
+      notification: { title: "T", body: "B" },
+      data: { link: "/rounds/x", category: "roundInvite" },
+      apns: { payload: { aps: { sound: "default" } } },
+    });
   });
 });

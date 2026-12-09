@@ -23,3 +23,9 @@ export {
 } from "../callables/memberOps.js";
 export { saveOuting, setOutingStatus, deleteOuting, overrideOutingScore } from "../callables/outingOps.js";
 export { onOutingCardWrite } from "../outings/resultsTrigger.js";
+export {
+  registerPushToken,
+  unregisterPushToken,
+  setNotificationPrefs,
+  sendTestPush,
+} from "../callables/pushOps.js";

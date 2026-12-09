@@ -14,6 +14,18 @@ import {
 import { collection, doc, query, where } from "firebase/firestore";
 import { getDocCacheFirst, getDocsCacheFirst } from "../utils/firestoreReads";
 import type { PlayerDoc } from "../types";
+import { isNativeApp } from "../native";
+import { disablePush } from "../messaging";
+
+/**
+ * Web only: keep the session in local (not session) storage. The native app
+ * fixes its persistence at startup (the iOS Keychain, see firebase.ts), and
+ * calling setPersistence there would move the session back into WebView
+ * storage, which iOS can purge.
+ */
+async function applyWebPersistence() {
+  if (!isNativeApp()) await setPersistence(auth, browserLocalPersistence);
+}
 
 // Last successfully-resolved "authUid:playerId" pair. The player doc is found
 // via a *query* (authUid == uid), which needs either the network or that exact
@@ -153,7 +165,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     password: string
   ): Promise<{ success: boolean; error?: string }> => {
     try {
-      await setPersistence(auth, browserLocalPersistence);
+      await applyWebPersistence();
       await createUserWithEmailAndPassword(auth, email, password);
       return { success: true };
     } catch (e: unknown) {
@@ -180,8 +192,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Always local persistence: session persistence doesn't survive an app
       // kill, so a scorer who cold-starts offline mid-round would lose auth
       // and be unable to score until back online.
-      await setPersistence(auth, browserLocalPersistence);
-      
+      await applyWebPersistence();
+
       // Sign in with Firebase Auth
       await signInWithEmailAndPassword(auth, email, password);
       
@@ -224,6 +236,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Logout
   const logout = useCallback(async () => {
     try {
+      // Stop this device getting the signed-out player's notifications.
+      // Best-effort and capped, so a slow network never blocks signing out.
+      await Promise.race([disablePush().catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
       await signOut(auth);
       setUser(null);
       setPlayer(null);

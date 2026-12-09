@@ -3,6 +3,7 @@ import { initializeApp } from "firebase/app";
 import { connectFirestoreEmulator, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions } from "firebase/functions";
 import { isNativeApp } from "./native";
+import { keychainPersistence } from "./keychainPersistence";
 import {
   connectAuthEmulator, getAuth, initializeAuth, indexedDBLocalPersistence,
   setPersistence,
@@ -23,8 +24,11 @@ export const app = initializeApp(useEmulators
 
 // In the native app, getAuth() can stall on iOS's WebView because it loads the
 // popup/redirect helper iframe; email/password sign-in doesn't need it.
+// The session lives in the iOS Keychain so it survives iOS purging WebView
+// storage (players stay signed in until they sign out). IndexedDB is listed
+// second only so existing sessions migrate into the Keychain on first launch.
 export const auth = isNativeApp()
-  ? initializeAuth(app, { persistence: indexedDBLocalPersistence })
+  ? initializeAuth(app, { persistence: [keychainPersistence, indexedDBLocalPersistence] })
   : getAuth(app);
 export const functions = getFunctions(app);
 

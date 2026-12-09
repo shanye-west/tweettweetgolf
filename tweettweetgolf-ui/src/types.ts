@@ -1053,7 +1053,12 @@ export type NotificationCategory =
   | "sportsbook"
   | "matchResult"
   | "matchLeadChange"
-  | "tournament";
+  | "tournament"
+  // Friends-app rounds:
+  | "roundInvite" // someone added you to a round
+  | "roundFinal" // a round you played in was finalized
+  | "friendRound" // a round you weren't in was finalized
+  | "birdieAlert"; // a birdie or better in a live round you're in
 
 /** Per-player opt-out map: category -> whether the player wants that category. */
 export type NotificationPrefs = Partial<Record<NotificationCategory, boolean>>;
