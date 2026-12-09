@@ -39,6 +39,16 @@ Do **not** re-export the Cup engine (`functions/src/index.ts`) wholesale; bring 
   - The minimum iOS version is 15.0, set in both the Xcode project and `CapApp-SPM/Package.swift`. Xcode 27 rejects 14.
   - The app must adopt the UIScene lifecycle, or iOS 27 kills it at launch (`EXC_BREAKPOINT` in `UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`). `SceneDelegate` lives in `AppDelegate.swift`, and `UIApplicationSceneManifest` in `Info.plist` loads `Main.storyboard`.
   - Keep both of these if the `ios/` folder is ever regenerated.
+- **TestFlight releases (paid team `8954SCC88K`):**
+  - The app is iPhone-only (`TARGETED_DEVICE_FAMILY = 1`). An iPad target would have to support all four orientations, and App Store Connect rejects it otherwise.
+  - `ITSAppUsesNonExemptEncryption` is false, so there's no export-compliance prompt.
+  - Per release:
+    1. Bump `CURRENT_PROJECT_VERSION` in `project.pbxproj`. It must increase for every upload.
+    2. Run `npm run ios:sync`.
+    3. Run `xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath <path>/App.xcarchive -allowProvisioningUpdates archive`.
+    4. Run `xcodebuild -exportArchive -archivePath <path>/App.xcarchive -exportOptionsPlist <opts> -exportPath <path>/export -allowProvisioningUpdates`.
+  - The ExportOptions for step 4 are `method=app-store-connect`, `destination=upload`, and `teamID=8954SCC88K`. Uploading uses the Apple ID signed into Xcode.
+  - Ship hosting and the iOS build together so the PWA and the iPhone app stay in step.
 - **Free-account device testing:** build with `xcodebuild -allowProvisioningUpdates` using the Personal Team, which is already set in the project. Install with `xcrun devicectl device install app`. The build expires after 7 days.
 - **PWA unaffected:** the PWA on Hosting is unaffected and still the primary distribution. Android (`cap add android`) is planned later.
 
