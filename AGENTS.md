@@ -35,6 +35,11 @@ Do **not** re-export the Cup engine (`functions/src/index.ts`) wholesale; bring 
   - No service worker; the app updates when a new build is installed.
   - Web push is off. Native push needs APNs, which needs a paid Apple developer account.
   - Install prompts are hidden.
+- **Xcode 27 / iOS 27 requirements:**
+  - The minimum iOS version is 15.0, set in both the Xcode project and `CapApp-SPM/Package.swift`. Xcode 27 rejects 14.
+  - The app must adopt the UIScene lifecycle, or iOS 27 kills it at launch (`EXC_BREAKPOINT` in `UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`). `SceneDelegate` lives in `AppDelegate.swift`, and `UIApplicationSceneManifest` in `Info.plist` loads `Main.storyboard`.
+  - Keep both of these if the `ios/` folder is ever regenerated.
+- **Free-account device testing:** build with `xcodebuild -allowProvisioningUpdates` using the Personal Team, which is already set in the project. Install with `xcrun devicectl device install app`. The build expires after 7 days.
 - **PWA unaffected:** the PWA on Hosting is unaffected and still the primary distribution. Android (`cap add android`) is planned later.
 
 **Rounds (phase 2).** An `outings/{id}` doc is one day at one course.
