@@ -6,8 +6,14 @@ import SwiftUI
 @available(iOS 18, *)
 struct CourseGPSView: View {
     let course: CourseMap
+    let store: ShotStore
     let close: () -> Void
 
+    @State private var editing = false
+    /// The shot just marked, until the next hole or mark.
+    @State private var marked: HoleLog.MarkResult?
+    @State private var beforeMark: [Shot] = []
+    @State private var marks = 0
     @State private var gps = CourseLocation()
     @State private var index = 0
     /// True once the opening hole is settled: found by GPS, or picked by hand.
@@ -52,12 +58,21 @@ struct CourseGPSView: View {
             .safeAreaInset(edge: .top, spacing: 0) { header }
             .safeAreaInset(edge: .bottom, spacing: 0) { panel }
             .background(Color.black)
-            .onAppear { gps.start(); frameHole() }
+            .onAppear {
+                gps.start()
+                if !holeChosen, let current = store.round?.current { index = min(max(current - 1, 0), course.holes.count - 1) }
+                frameHole()
+            }
             .onDisappear { gps.stop() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { gps.start() } else if phase == .background { gps.stop() }
             }
             .onChange(of: gps.location) { openNearestHole() }
+            .sensoryFeedback(.success, trigger: marks)
+            .fullScreenCover(isPresented: $editing) {
+                HoleShotsView(course: course, store: store, index: index) { editing = false; marked = nil }
+                    .environment(\.colorScheme, .dark)
+            }
     }
 
     // MARK: Map
@@ -80,6 +95,9 @@ struct CourseGPSView: View {
                         .stroke(.white, lineWidth: 2)
                 } else {
                     MapPolyline(coordinates: hole.line.map(\.coordinate)).stroke(.white.opacity(0.7), lineWidth: 2)
+                }
+                ForEach(Array(shots.enumerated()), id: \.element.id) { i, shot in
+                    if let spot = shot.spot { Annotation("", coordinate: spot.coordinate) { ShotDot(number: i + 1) } }
                 }
                 if player != nil { UserAnnotation() }
             }
@@ -228,6 +246,8 @@ struct CourseGPSView: View {
     private func show(_ newIndex: Int) {
         index = (newIndex + course.holes.count) % course.holes.count
         target = nil
+        marked = nil
+        store.setCurrent(hole.number)
         withAnimation { frameHole() }
     }
 
@@ -236,7 +256,7 @@ struct CourseGPSView: View {
         guard !holeChosen, case .good = fix, let player else { return }
         holeChosen = true
         let nearest = course.nearestHole(to: player).index
-        if nearest != index { show(nearest) }
+        if nearest != index { show(nearest) } else { store.setCurrent(hole.number) }
     }
 
     // MARK: Header
@@ -283,15 +303,81 @@ struct CourseGPSView: View {
                         .font(.headline).foregroundStyle(.yellow)
                     Button("Clear") { self.target = nil }.font(.headline).frame(minWidth: 44, minHeight: 44)
                 }
-            } else {
-                Text("Tap the map to measure, then drag to adjust").font(.subheadline).foregroundStyle(.secondary).frame(minHeight: 44)
+            } else if marked == nil {
+                Text("Tap the map to measure, then drag to adjust").font(.subheadline).foregroundStyle(.secondary).frame(minHeight: 28)
             }
+            markResult
+            markRow
             Link("Map data © OpenStreetMap contributors", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
                 .font(.caption2).foregroundStyle(.secondary)
         }
         .padding(.horizontal).padding(.top, 10).padding(.bottom, 4)
         .frame(maxWidth: .infinity)
         .background(.black)
+    }
+
+    // MARK: Shots
+
+    private var shots: [Shot] { store.round?[hole.number].shots ?? [] }
+
+    private var markRow: some View {
+        HStack(spacing: 10) {
+            Button { mark() } label: {
+                Label("Mark shot", systemImage: "mappin.and.ellipse").font(.headline).frame(maxWidth: .infinity, minHeight: 50)
+                    .foregroundStyle(.black).background(player == nil ? Color.gray : .yellow, in: RoundedRectangle(cornerRadius: 14))
+            }
+            .disabled(player == nil)
+            .accessibilityHint("Saves where your ball is")
+            Button { editing = true } label: {
+                Text(shots.isEmpty ? "Shots" : "Shots · \(shots.count)").font(.headline).foregroundStyle(.white)
+                    .frame(minWidth: 96, minHeight: 50).background(Color(white: 0.22), in: RoundedRectangle(cornerRadius: 14))
+            }
+            .accessibilityLabel("Shots, \(shots.count) logged. Review or fix.")
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func mark(force: Bool = false) {
+        guard let player else { return }
+        let hole = hole
+        store.setCurrent(hole.number)
+        beforeMark = shots
+        store.update(hole.number) { log in
+            marked = log.mark(player, lie: hole.lie(at: player, first: log.shots.isEmpty), on: hole, force: force)
+        }
+        marks += 1
+    }
+
+    /// What was just saved, with a way back, and the putt's length on the green.
+    @ViewBuilder private var markResult: some View {
+        switch marked {
+        case .added(let i) where shots.indices.contains(i):
+            VStack(spacing: 4) {
+                HStack {
+                    Text("Shot \(i + 1) saved: \(shots[i].summary(on: hole))").font(.subheadline.bold()).foregroundStyle(.white)
+                    Spacer()
+                    Button("Undo") {
+                        let id = shots[i].id
+                        store.update(hole.number) { log in
+                            // The mark may have joined a shot that was described first: keep that.
+                            if let old = beforeMark.first(where: { $0.id == id }) { log.shots[i] = old } else { log.shots.removeAll { $0.id == id } }
+                        }
+                        marked = nil
+                    }
+                    .font(.subheadline.bold()).frame(minWidth: 52, minHeight: 36)
+                }
+                if shots[i].lie == .green {
+                    FeetChips(feet: shots[i].feet) { feet in store.update(hole.number) { $0.shots[i].feet = feet } }
+                }
+            }
+        case .duplicate(let i):
+            HStack {
+                Text("Already saved as shot \(i + 1)").font(.subheadline.bold()).foregroundStyle(.orange)
+                Spacer()
+                Button("Add anyway") { mark(force: true) }.font(.subheadline.bold()).frame(minHeight: 36)
+            }
+        default: EmptyView()
+        }
     }
 
     private func number(_ label: String, _ yards: Double?, size: CGFloat) -> some View {
@@ -332,7 +418,7 @@ struct CourseGPSView: View {
     private static func format(_ yards: Double) -> String { String(Int(yards.rounded())) }
 }
 
-private extension GeoPoint {
+extension GeoPoint {
     init(_ location: CLLocation) { self.init(lat: location.coordinate.latitude, lon: location.coordinate.longitude) }
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: lat, longitude: lon) }
 }

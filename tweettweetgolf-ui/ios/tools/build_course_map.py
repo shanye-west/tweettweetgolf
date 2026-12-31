@@ -68,6 +68,7 @@ def crossing(p, q, a, b):
     if abs(den) < 1e-9: return None
     t, u = (a[0] * dy - a[1] * dx) / den, (a[0] * q[1] - a[1] * q[0]) / den
     return t if 0 <= t <= 1 and 0 <= u < 1 else None
+def samples(line): return [[a[i] + (b[i] - a[i]) * t / 20 for i in (0, 1)] for a, b in zip(line, line[1:]) for t in range(21)]
 def points(geometry): return [[g["lat"], g["lon"]] for g in geometry if g]
 
 def outline(e):
@@ -88,7 +89,7 @@ def fetch(course, cache):
     box = ",".join(map(str, course["bbox"]))
     extra = "".join(f"{kind}({i});" for kind, i in [course["boundary"], *course["hazards"]])
     # "out geom", not "out tags geom": the latter drops relation member shapes.
-    query = f'[out:json][timeout:40];(way[golf~"^(hole|green|bunker|tee)$"]({box});{extra});out geom;'
+    query = f'[out:json][timeout:40];(way[golf~"^(hole|green|bunker|tee|fairway)$"]({box});relation[golf=fairway]({box});{extra});out geom;'
     request = urllib.request.Request("https://overpass-api.de/api/interpreter",
         data=urllib.parse.urlencode({"data": query}).encode(), headers={"User-Agent": "course-map-builder/1.0"})
     body = urllib.request.urlopen(request, timeout=55).read()
@@ -115,6 +116,9 @@ def main():
             line[0] = [round(sum(p[i] for p in tee) / len(tee), 7) for i in (0, 1)]
         holes.append({"number": number, "par": int(e["tags"]["par"]), "line": line, "green": green[0]})
 
+    fairways = [r for e in elements if e.get("tags", {}).get("golf") == "fairway"
+                for r in ([points(e["geometry"])] if e["type"] == "way" else
+                          [points(m["geometry"]) for m in e["members"] if m["role"] == "outer" and m.get("geometry")]) if r[0] == r[-1]]
     bunkers = [b for b in kind("bunker") if b[0] == b[-1] and inside(b[0], boundary)]
     away = [[min(from_line(p, h["line"]) for p in b) for h in holes] for b in bunkers]
     rings = []
@@ -140,10 +144,14 @@ def main():
                     run = []
         h["canyonEdges"] = runs
         u = xy(line[-1], line[-2]); n = math.hypot(*u)
+        # For working out the lie of a marked shot.
+        h["tees"] = [t for t in kind("tee") if t[0] == t[-1] and inside(t[0], boundary) and from_line(t[0], line) <= 30
+                     and dist(t[0], line[0]) <= dist(t[0], line[-1])]
+        h["fairways"] = [f for f in fairways if any(inside(p, f) for p in samples(line)) or any(from_line(p, line) <= 10 for p in f)]
         along = [(x * u[0] + y * u[1]) / n for x, y in (xy(p, line[-2]) for p in h["green"])]
         carries = [f"{dist(line[0], a):.0f}-{dist(line[0], b):.0f}" for a, b in h["carries"]]
         print(f"hole {h['number']:2} par {h['par']} length {length(line):.0f} green depth {max(along) - min(along):.0f} "
-              f"bunkers {len(h['bunkers'])} carries from tee {carries}")
+              f"bunkers {len(h['bunkers'])} tees {len(h['tees'])} fairways {len(h['fairways'])} carries from tee {carries}")
     unused = sum(min(d) > 50 for d in away)
     print(f"{len(bunkers)} bunkers on the course, {unused} not near any hole")
     json.dump({"id": sys.argv[1], "name": course["name"], "holes": holes}, open(sys.argv[2], "w"), separators=(",", ":"))

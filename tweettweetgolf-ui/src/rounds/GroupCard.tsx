@@ -10,7 +10,7 @@ import { SaveStatusIndicator } from "../components/SaveStatusIndicator";
 import { PlayerScoreRow } from "../components/match/PlayerScoreRow";
 import { ScorecardTableHeader } from "../components/match/ScorecardTableHeader";
 import { cn } from "../lib/utils";
-import { gpsCourseId, openCourseGps, useCourseGpsAvailable } from "../courseGps";
+import { gpsCourseId, openCourseGps, useCourseGpsAvailable, useShotRound } from "../courseGps";
 import { Empty, PageLoading, Segmented } from "../invitational/ui";
 import { formatToPar } from "../invitational/helpers";
 import {
@@ -19,6 +19,7 @@ import {
   holeStrokes,
   outingsApi,
   sortedHoles,
+  todayIso,
   useOuting,
   useOutingCards,
   courseHandicap,
@@ -165,6 +166,14 @@ export default function GroupCard() {
   useVisibilityFlush(flushAll);
   const erroredHoles = useMemo(() => new Set([...erroredKeys].map((k) => k.split("|")[0])), [erroredKeys]);
 
+  const gpsCourse = gpsAvailable && outing ? gpsCourseId(outing.course.name) : null;
+  // My own shots, when I'm playing in this group.
+  const shotRound = outing && player && group?.playerIds.includes(player.id) ? { roundId: outing.id, playerId: player.id } : null;
+  const playing = live && outing?.date === todayIso();
+  const myScores: Record<string, number> = {};
+  if (shotRound) for (const [hole, c] of byHole) if (c.gross[shotRound.playerId] != null) myScores[hole] = c.gross[shotRound.playerId]!;
+  useShotRound(playing ? gpsCourse : null, shotRound, myScores);
+
   if (loading) return <PageLoading />;
   if (!outing || !group)
     return (
@@ -187,7 +196,6 @@ export default function GroupCard() {
     return thru ? formatToPar(diff) + " thru " + thru : "";
   };
 
-  const gpsCourse = gpsAvailable ? gpsCourseId(outing.course.name) : null;
   const err = readError || writeError || (erroredKeys.size ? "Some scores didn't save — tap them to retry." : "");
 
   return (
@@ -198,14 +206,26 @@ export default function GroupCard() {
             <ChevronLeft className="h-4 w-4 shrink-0" /> <span className="truncate">{outing.name}</span>
           </Link>
           {gpsCourse && (
-            <button
-              type="button"
-              onClick={() => void openCourseGps(gpsCourse)}
-              aria-label="Open Course GPS"
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--brand-secondary)] px-4 text-sm font-semibold text-white shadow-sm"
-            >
-              <MapPin className="h-4 w-4" /> GPS
-            </button>
+            <div className="flex shrink-0 gap-2">
+              {shotRound && (
+                <button
+                  type="button"
+                  onClick={() => void openCourseGps(gpsCourse, { ...shotRound, shots: true, playing, scores: myScores })}
+                  aria-label="Review my shots"
+                  className="inline-flex min-h-11 items-center rounded-xl border border-border bg-card px-4 text-sm font-semibold shadow-sm"
+                >
+                  Shots
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void openCourseGps(gpsCourse, playing && shotRound ? { ...shotRound, scores: myScores } : {})}
+                aria-label="Open Course GPS"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[var(--brand-secondary)] px-4 text-sm font-semibold text-white shadow-sm"
+              >
+                <MapPin className="h-4 w-4" /> GPS
+              </button>
+            </div>
           )}
         </div>
         <div className="mt-1 flex items-end justify-between gap-3">

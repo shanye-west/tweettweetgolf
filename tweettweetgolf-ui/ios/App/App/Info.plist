@@ -22,6 +22,13 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Tweet Tweet Golf</string>
+		</dict>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
@@ -29,7 +36,7 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>Sign in to Tweet Tweet Golf with Face ID instead of typing your password.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Shows your distance to the green, bunkers and hazards on the Course GPS map. Your location stays on your phone.</string>
+	<string>Shows your distance to the green, bunkers and hazards on the Course GPS map. If you mark a shot, that spot is saved on your phone.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

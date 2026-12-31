@@ -56,7 +56,12 @@ Do **not** re-export the Cup engine (`functions/src/index.ts`) wholesale; bring 
   - **Course maps:** bundled JSON in `ios/App/App/CourseMaps/` (Torrey Pines North and South). A round gets the GPS button when its course name matches a `GPS_COURSES` entry; there is no Firestore field.
   - **Adding a course:** add it to `COURSES` in `ios/tools/build_course_map.py` and run the script. Compare the printout with the scorecard, add the JSON to the App and AppTests targets, add it to `GPS_COURSES`, and add a data test. Check every hole on satellite. Never invent coordinates.
   - **Known gap:** South 10's line starts at a 417-yard tee, because the 454-yard back tee isn't in OpenStreetMap. This only affects yardages measured from the tee.
-  - **Rules to keep:** location is never sent, stored or logged. No slope-adjusted distances (Rules of Golf). The OpenStreetMap credit link must stay on screen (license).
+  - **Rules to keep:** live location is never sent, stored or logged. The only saved spots are shots the player marks, and those stay on the phone. No slope-adjusted distances (Rules of Golf). The OpenStreetMap credit link must stay on screen (license).
+- **Shot tracker (native only, iOS 18+, GPS courses only):** one shot list per hole, filled by the Mark button on the GPS screen, Siri, typing or dictation, and the hole editor. Strokes gained and an Apple Watch app are planned, not built.
+  - **Code:** `ios/App/App/ShotTracker/`. `ShotModel` holds shots and the merge and duplicate rules, `ShotReader` turns golf talk into shots, `ShotStore` saves, `ShotIntents` is Siri, and `HoleShotsView` is the editor. `useShotRound` in `src/courseGps.ts` sends the live round and my scores to the phone.
+  - **Storage:** JSON on the phone only (Application Support/ShotTracker). Nothing goes to Firestore.
+  - **Rules to keep:** never invent a shot or distance; the card's score shows what's missing. Siri uses only what's said, never the phone's location, because the phone may be in the cart.
+  - **`ShotReader` is plain rules, not AI.** Apple's on-device model was tried and invented shots. When it misreads a phrase, add the phrase to `ios/App/AppTests/GolfTalk.swift`, then fix the rule.
   - **Tests:** `xcodebuild test -project ios/App/App.xcodeproj -scheme App -destination 'platform=iOS Simulator,name=<iPhone>'` runs `AppTests`.
 - **Free-account device testing:** build with `xcodebuild -allowProvisioningUpdates` using the Personal Team, which is already set in the project. Install with `xcrun devicectl device install app`. The build expires after 7 days.
 - **PWA unaffected:** the PWA on Hosting is unaffected and still the primary distribution. Android (`cap add android`) is planned later.

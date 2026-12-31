@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// A bundled course map (CourseMaps/<id>.json). Geometry © OpenStreetMap contributors (ODbL).
@@ -39,6 +40,9 @@ struct CourseHole: Decodable {
     var carries: [[GeoPoint]] = []
     /// Canyon and water edges running near the hole, for drawing only.
     var canyonEdges: [[GeoPoint]] = []
+    /// Closed outlines of tees and fairways, for working out a shot's lie.
+    var tees: [[GeoPoint]] = []
+    var fairways: [[GeoPoint]] = []
 
     var tee: GeoPoint { line[0] }
 
@@ -130,7 +134,7 @@ struct GreenYardages {
 }
 
 /// Latitude/longitude, stored in JSON as [lat, lon].
-struct GeoPoint: Decodable, Equatable {
+struct GeoPoint: Codable, Equatable {
     let lat: Double
     let lon: Double
 
@@ -139,6 +143,11 @@ struct GeoPoint: Decodable, Equatable {
         var values = try decoder.unkeyedContainer()
         lat = try values.decode(Double.self)
         lon = try values.decode(Double.self)
+    }
+    func encode(to encoder: Encoder) throws {
+        var values = encoder.unkeyedContainer()
+        try values.encode(lat)
+        try values.encode(lon)
     }
 
     /// Yards per degree at a latitude (WGS-84 series), exact enough over a golf course.
