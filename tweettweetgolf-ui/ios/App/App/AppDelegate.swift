@@ -64,6 +64,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 // too. Main.storyboard uses this class instead of CAPBridgeViewController.
 // (Lives in this file so it's compiled without touching the Xcode project.)
 class BouncyBridgeViewController: CAPBridgeViewController {
+    override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(CourseGPSPlugin())
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         webView?.scrollView.bounces = true

@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Sign in to Tweet Tweet Golf with Face ID instead of typing your password.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Shows your distance to the green, bunkers and hazards on the Course GPS map. Your location stays on your phone.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

@@ -51,6 +51,13 @@ Do **not** re-export the Cup engine (`functions/src/index.ts`) wholesale; bring 
     4. Run `xcodebuild -exportArchive -archivePath <path>/App.xcarchive -exportOptionsPlist <opts> -exportPath <path>/export -allowProvisioningUpdates`.
   - The ExportOptions for step 4 are `method=app-store-connect`, `destination=upload`, and `teamID=8954SCC88K`. Uploading uses the Apple ID signed into Xcode.
   - Ship hosting and the iOS build together so the PWA and the iPhone app stay in step.
+- **Course GPS (native only, iOS 18+):** a full-screen SwiftUI/MapKit hole map with live yardages, for all members. Hidden in the PWA and on older iPhones.
+  - **Code:** `ios/App/App/CourseGPS/` has the screen, geometry, location and `CourseGPSPlugin`, an app-local Capacitor plugin registered in `BouncyBridgeViewController.capacitorDidLoad`. The web side is `src/courseGps.ts`. It opens from the group scorecard (`GroupCard.tsx`) and the Play tab (`MyRound.tsx`).
+  - **Course maps:** bundled JSON in `ios/App/App/CourseMaps/` (Torrey Pines North and South). A round gets the GPS button when its course name matches a `GPS_COURSES` entry; there is no Firestore field.
+  - **Adding a course:** add it to `COURSES` in `ios/tools/build_course_map.py` and run the script. Compare the printout with the scorecard, add the JSON to the App and AppTests targets, add it to `GPS_COURSES`, and add a data test. Check every hole on satellite. Never invent coordinates.
+  - **Known gap:** South 10's line starts at a 417-yard tee, because the 454-yard back tee isn't in OpenStreetMap. This only affects yardages measured from the tee.
+  - **Rules to keep:** location is never sent, stored or logged. No slope-adjusted distances (Rules of Golf). The OpenStreetMap credit link must stay on screen (license).
+  - **Tests:** `xcodebuild test -project ios/App/App.xcodeproj -scheme App -destination 'platform=iOS Simulator,name=<iPhone>'` runs `AppTests`.
 - **Free-account device testing:** build with `xcodebuild -allowProvisioningUpdates` using the Personal Team, which is already set in the project. Install with `xcrun devicectl device install app`. The build expires after 7 days.
 - **PWA unaffected:** the PWA on Hosting is unaffected and still the primary distribution. Android (`cap add android`) is planned later.
 

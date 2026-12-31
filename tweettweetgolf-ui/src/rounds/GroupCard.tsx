@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { doc, FieldPath, updateDoc } from "firebase/firestore";
-import { AlertTriangle, ChevronLeft, CloudUpload, Eye, Lock } from "lucide-react";
+import { AlertTriangle, ChevronLeft, CloudUpload, Eye, Lock, MapPin } from "lucide-react";
 import { db } from "../firebase";
 import { useAuth } from "../contexts/AuthContext";
 import { useDebouncedSave } from "../hooks/useDebouncedSave";
@@ -10,6 +10,7 @@ import { SaveStatusIndicator } from "../components/SaveStatusIndicator";
 import { PlayerScoreRow } from "../components/match/PlayerScoreRow";
 import { ScorecardTableHeader } from "../components/match/ScorecardTableHeader";
 import { cn } from "../lib/utils";
+import { gpsCourseId, openCourseGps, useCourseGpsAvailable } from "../courseGps";
 import { Empty, PageLoading, Segmented } from "../invitational/ui";
 import { formatToPar } from "../invitational/helpers";
 import {
@@ -132,6 +133,7 @@ export default function GroupCard() {
   const { user, player } = useAuth();
   const [netView, setNetView] = useState(false);
   const [writeError, setWriteError] = useState("");
+  const gpsAvailable = useCourseGpsAvailable();
 
   const group = outing?.groups.find((g) => g.id === groupId);
   const byHole = useMemo(
@@ -185,14 +187,27 @@ export default function GroupCard() {
     return thru ? formatToPar(diff) + " thru " + thru : "";
   };
 
+  const gpsCourse = gpsAvailable ? gpsCourseId(outing.course.name) : null;
   const err = readError || writeError || (erroredKeys.size ? "Some scores didn't save — tap them to retry." : "");
 
   return (
     <div className="py-4">
       <div className="px-4">
-        <Link to={"/rounds/" + outing.id} className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground">
-          <ChevronLeft className="h-4 w-4" /> {outing.name}
-        </Link>
+        <div className="flex items-center justify-between gap-3">
+          <Link to={"/rounds/" + outing.id} className="inline-flex min-w-0 items-center gap-1 text-sm font-medium text-muted-foreground">
+            <ChevronLeft className="h-4 w-4 shrink-0" /> <span className="truncate">{outing.name}</span>
+          </Link>
+          {gpsCourse && (
+            <button
+              type="button"
+              onClick={() => void openCourseGps(gpsCourse)}
+              aria-label="Open Course GPS"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--brand-secondary)] px-4 text-sm font-semibold text-white shadow-sm"
+            >
+              <MapPin className="h-4 w-4" /> GPS
+            </button>
+          )}
+        </div>
         <div className="mt-1 flex items-end justify-between gap-3">
           <div className="min-w-0">
             <h1 className="font-display text-2xl font-bold leading-tight text-[var(--brand-primary)]">

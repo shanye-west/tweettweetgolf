@@ -7,22 +7,34 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		18A58869317E9A44E25EF171 /* CourseGPSPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DD19B0B2AC138236056AAE1 /* CourseGPSPlugin.swift */; };
+		1962C0CFD66A65D51BDB5869 /* CourseGPSView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F58E2E769528A65A32291533 /* CourseGPSView.swift */; };
+		2A383AAB9428BBBA3CF5FD6A /* CourseGeometryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA8402425B80A792D9C603EB /* CourseGeometryTests.swift */; };
+		2DD4905005061A607619D8DE /* CourseGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59C75DFFEF0F6398D5BA4011 /* CourseGeometry.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
-		A1B2C3D4E5F6071829304A5C /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A5B /* GoogleService-Info.plist */; };
 		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
 		504EC30D1FED79650016851F /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30B1FED79650016851F /* Main.storyboard */; };
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
+		89156C035D609E4C0286EC70 /* torrey-pines-north.json in Resources */ = {isa = PBXBuildFile; fileRef = 43D5EC0DEBDBDF987B348056 /* torrey-pines-north.json */; };
+		98E8FE2AF31696D1BA9070E7 /* CourseLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AE0B1793FC711215A24DB84 /* CourseLocation.swift */; };
+		A1B2C3D4E5F6071829304A5C /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A5B /* GoogleService-Info.plist */; };
+		A8001F2B446B3CE71470CC73 /* torrey-pines-south.json in Resources */ = {isa = PBXBuildFile; fileRef = F1A7E3422D49DD31F2533C37 /* torrey-pines-south.json */; };
+		B64960786DC0342C8F54D5BE /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B964AB168C045A564605943D /* Foundation.framework */; };
+		BDED20F6C30E6454D4DCCC96 /* CourseGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59C75DFFEF0F6398D5BA4011 /* CourseGeometry.swift */; };
+		C059805B9EC345313A426FA1 /* torrey-pines-north.json in Resources */ = {isa = PBXBuildFile; fileRef = 43D5EC0DEBDBDF987B348056 /* torrey-pines-north.json */; };
+		EBA6A58B470A44A83F882CBE /* torrey-pines-south.json in Resources */ = {isa = PBXBuildFile; fileRef = F1A7E3422D49DD31F2533C37 /* torrey-pines-south.json */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		1DD19B0B2AC138236056AAE1 /* CourseGPSPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CourseGPSPlugin.swift; sourceTree = "<group>"; };
+		2073AD283D6D38BBF6964D4B /* AppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
+		43D5EC0DEBDBDF987B348056 /* torrey-pines-north.json */ = {isa = PBXFileReference; includeInIndex = 1; path = "torrey-pines-north.json"; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
-		A1B2C3D4E5F6071829304A5B /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
-		A1B2C3D4E5F6071829304A5D /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		504EC30C1FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
@@ -30,7 +42,15 @@
 		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
+		59C75DFFEF0F6398D5BA4011 /* CourseGeometry.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CourseGeometry.swift; sourceTree = "<group>"; };
+		6AE0B1793FC711215A24DB84 /* CourseLocation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CourseLocation.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
+		A1B2C3D4E5F6071829304A5B /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071829304A5D /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		B964AB168C045A564605943D /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		DA8402425B80A792D9C603EB /* CourseGeometryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CourseGeometryTests.swift; sourceTree = "<group>"; };
+		F1A7E3422D49DD31F2533C37 /* torrey-pines-south.json */ = {isa = PBXFileReference; includeInIndex = 1; path = "torrey-pines-south.json"; sourceTree = "<group>"; };
+		F58E2E769528A65A32291533 /* CourseGPSView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CourseGPSView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -42,15 +62,37 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		73C2CBA0D5A9BBC66FCEE05E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B64960786DC0342C8F54D5BE /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		2DC8B7F1DE59FCFC1A064A16 /* CourseGPS */ = {
+			isa = PBXGroup;
+			children = (
+				1DD19B0B2AC138236056AAE1 /* CourseGPSPlugin.swift */,
+				F58E2E769528A65A32291533 /* CourseGPSView.swift */,
+				59C75DFFEF0F6398D5BA4011 /* CourseGeometry.swift */,
+				6AE0B1793FC711215A24DB84 /* CourseLocation.swift */,
+			);
+			name = CourseGPS;
+			path = CourseGPS;
+			sourceTree = "<group>";
+		};
 		504EC2FB1FED79650016851F = {
 			isa = PBXGroup;
 			children = (
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
+				EF8F73D3049811930F413B3E /* Frameworks */,
+				532FA835BE21534C3E3F6218 /* AppTests */,
 			);
 			sourceTree = "<group>";
 		};
@@ -58,6 +100,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				2073AD283D6D38BBF6964D4B /* AppTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -75,8 +118,45 @@
 				504EC3131FED79650016851F /* Info.plist */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
+				2DC8B7F1DE59FCFC1A064A16 /* CourseGPS */,
+				C9DF934BD70070BD42048DE6 /* CourseMaps */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		532FA835BE21534C3E3F6218 /* AppTests */ = {
+			isa = PBXGroup;
+			children = (
+				DA8402425B80A792D9C603EB /* CourseGeometryTests.swift */,
+			);
+			name = AppTests;
+			path = AppTests;
+			sourceTree = "<group>";
+		};
+		C9DF1B6E951360891AF09E7E /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				B964AB168C045A564605943D /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		C9DF934BD70070BD42048DE6 /* CourseMaps */ = {
+			isa = PBXGroup;
+			children = (
+				43D5EC0DEBDBDF987B348056 /* torrey-pines-north.json */,
+				F1A7E3422D49DD31F2533C37 /* torrey-pines-south.json */,
+			);
+			name = CourseMaps;
+			path = CourseMaps;
+			sourceTree = "<group>";
+		};
+		EF8F73D3049811930F413B3E /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				C9DF1B6E951360891AF09E7E /* iOS */,
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -101,6 +181,23 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		C930ABAAF7835F22E1A841CC /* AppTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C9BCCD3A4F181A83EDEC2CB4 /* Build configuration list for PBXNativeTarget "AppTests" */;
+			buildPhases = (
+				91F4A23491B29E6A207677B2 /* Sources */,
+				73C2CBA0D5A9BBC66FCEE05E /* Frameworks */,
+				D214AB47A91EF65D8B0459EA /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AppTests;
+			productName = AppTests;
+			productReference = 2073AD283D6D38BBF6964D4B /* AppTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -135,6 +232,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				C930ABAAF7835F22E1A841CC /* AppTests */,
 			);
 		};
 /* End PBXProject section */
@@ -151,6 +249,17 @@
 				A1B2C3D4E5F6071829304A5C /* GoogleService-Info.plist in Resources */,
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
+				89156C035D609E4C0286EC70 /* torrey-pines-north.json in Resources */,
+				EBA6A58B470A44A83F882CBE /* torrey-pines-south.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D214AB47A91EF65D8B0459EA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C059805B9EC345313A426FA1 /* torrey-pines-north.json in Resources */,
+				A8001F2B446B3CE71470CC73 /* torrey-pines-south.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -162,6 +271,19 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				18A58869317E9A44E25EF171 /* CourseGPSPlugin.swift in Sources */,
+				1962C0CFD66A65D51BDB5869 /* CourseGPSView.swift in Sources */,
+				BDED20F6C30E6454D4DCCC96 /* CourseGeometry.swift in Sources */,
+				98E8FE2AF31696D1BA9070E7 /* CourseLocation.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		91F4A23491B29E6A207677B2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2A383AAB9428BBBA3CF5FD6A /* CourseGeometryTests.swift in Sources */,
+				2DD4905005061A607619D8DE /* CourseGeometry.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -301,10 +423,10 @@
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = 8954SCC88K;
-				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -325,10 +447,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = 8954SCC88K;
-				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -343,6 +465,39 @@
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
+		};
+		8A660DCE3C7BDFA9A1E28B39 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 8954SCC88K;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tweettweetgolf.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		ADD3C7C2B456435CB49F4BA4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 8954SCC88K;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tweettweetgolf.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
 		};
 /* End XCBuildConfiguration section */
 
@@ -361,6 +516,15 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C9BCCD3A4F181A83EDEC2CB4 /* Build configuration list for PBXNativeTarget "AppTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8A660DCE3C7BDFA9A1E28B39 /* Release */,
+				ADD3C7C2B456435CB49F4BA4 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
